@@ -34,6 +34,29 @@ kur_pkg() {
         || hata "$ad kurulumu başarısız oldu."
 }
 
+# .dmg'yi bağlar; içindeki .pkg'yi kurar (yoksa .app'i /Applications'a kopyalar).
+kur_dmg() {
+    local dmg="$1" ad="$2" baglama_noktasi
+    baglama_noktasi=$(mktemp -d)
+    if ! hdiutil attach "$dmg" -mountpoint "$baglama_noktasi" -nobrowse -quiet </dev/null; then
+        hata "$ad için .dmg bağlanamadı: $dmg"
+        return
+    fi
+    local pkg_dosyasi app_dosyasi
+    pkg_dosyasi=$(find "$baglama_noktasi" -maxdepth 2 -iname "*.pkg" | head -n1)
+    app_dosyasi=$(find "$baglama_noktasi" -maxdepth 2 -iname "*.app" | head -n1)
+    if [ -n "$pkg_dosyasi" ]; then
+        kur_pkg "$pkg_dosyasi" "$ad"
+    elif [ -n "$app_dosyasi" ]; then
+        cp -R "$app_dosyasi" /Applications/ \
+            && echo "$ad /Applications içine kopyalandı." \
+            || hata "$ad /Applications içine kopyalanamadı."
+    else
+        hata "$ad .dmg içinde kurulum dosyası bulunamadı, lütfen elle açıp kurun: $dmg"
+    fi
+    hdiutil detach "$baglama_noktasi" -quiet 2>/dev/null
+}
+
 kur_bilesen() {
     local once=$HATA_SAYISI anahtar="${3%.*}" durum="ok"
     SON_HATA=""
@@ -69,25 +92,7 @@ kur_bilesen_ic() {
             kur_pkg "$hedef" "$ad"
             ;;
         dmg)
-            local baglama_noktasi
-            baglama_noktasi=$(mktemp -d)
-            if ! hdiutil attach "$hedef" -mountpoint "$baglama_noktasi" -nobrowse -quiet </dev/null; then
-                hata "$ad için .dmg bağlanamadı: $hedef"
-                return
-            fi
-            local pkg_dosyasi app_dosyasi
-            pkg_dosyasi=$(find "$baglama_noktasi" -maxdepth 2 -iname "*.pkg" | head -n1)
-            app_dosyasi=$(find "$baglama_noktasi" -maxdepth 2 -iname "*.app" | head -n1)
-            if [ -n "$pkg_dosyasi" ]; then
-                kur_pkg "$pkg_dosyasi" "$ad"
-            elif [ -n "$app_dosyasi" ]; then
-                cp -R "$app_dosyasi" /Applications/ \
-                    && echo "$ad /Applications içine kopyalandı." \
-                    || hata "$ad /Applications içine kopyalanamadı."
-            else
-                hata "$ad .dmg içinde kurulum dosyası bulunamadı, lütfen elle açıp kurun: $hedef"
-            fi
-            hdiutil detach "$baglama_noktasi" -quiet 2>/dev/null
+            kur_dmg "$hedef" "$ad"
             ;;
         zip)
             local cikartma_klasoru="$GECICI/${dosya_adi%.zip}"
@@ -96,15 +101,18 @@ kur_bilesen_ic() {
                 hata "$ad arşivi açılamadı: $hedef"
                 return
             fi
-            local pkg_dosyasi app_dosyasi
+            local pkg_dosyasi app_dosyasi dmg_dosyasi
             pkg_dosyasi=$(find "$cikartma_klasoru" -iname "*.pkg" | head -n1)
             app_dosyasi=$(find "$cikartma_klasoru" -iname "*.app" | head -n1)
+            dmg_dosyasi=$(find "$cikartma_klasoru" -iname "*.dmg" | head -n1)
             if [ -n "$pkg_dosyasi" ]; then
                 kur_pkg "$pkg_dosyasi" "$ad"
             elif [ -n "$app_dosyasi" ]; then
                 cp -R "$app_dosyasi" /Applications/ \
                     && echo "$ad /Applications içine kopyalandı." \
                     || hata "$ad /Applications içine kopyalanamadı."
+            elif [ -n "$dmg_dosyasi" ]; then
+                kur_dmg "$dmg_dosyasi" "$ad"
             else
                 hata "$ad arşivinde kurulum dosyası bulunamadı, lütfen elle inceleyin: $cikartma_klasoru"
             fi

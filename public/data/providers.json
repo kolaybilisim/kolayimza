@@ -174,12 +174,28 @@
             ],
             "mac_intel": [
               {
-                "key": "palma_mac",
-                "name": "TürkTrust macOS Sürücüleri",
-                "installerType": "page",
-                "url": "https://www.turktrust.com.tr/mac-os.html",
+                "key": "akia_mac",
+                "name": "AKİA Kart Yazılımı 1.8 (macOS)",
+                "installerType": "zip",
+                "url": "https://dl.turktrust.com.tr/Akia_macos_1_8_0.zip",
                 "optional": false,
-                "notes": "TürkTrust'ın macOS desteği kart okuyucu modeline göre değişiyor (Circle/ACR/ACS/Akia); otomatik seçim yapılamıyor, sayfadan okuyucunuza uygun paketi seçmeniz gerekiyor."
+                "notes": "TürkTrust akıllı kartınız için kart yazılımı. macOS Big Sur ve sonrası için TürkTrust'ın önerdiği sürümdür."
+              },
+              {
+                "key": "acr39_mac",
+                "name": "ACR39 Okuyucu Sürücüsü",
+                "installerType": "zip",
+                "url": "https://dl.turktrust.com.tr/ACS-MacOSX.zip",
+                "optional": false,
+                "notes": "ACR39 kart okuyucu sürücüsü. Okuyucunuz ACR39 veya ACR40 olabilir; ikisinin de sürücüsü kurulur, kullanmadığınız zararsızdır."
+              },
+              {
+                "key": "acr40_mac",
+                "name": "ACR40 Okuyucu Sürücüsü",
+                "installerType": "zip",
+                "url": "https://dl.turktrust.com.tr/Acr40Driver.zip",
+                "optional": false,
+                "notes": "ACR40 kart okuyucu sürücüsü (macOS Big Sur ve sonrası)."
               },
               {
                 "key": "arksigner",
@@ -191,12 +207,28 @@
             ],
             "mac_arm": [
               {
-                "key": "palma_mac",
-                "name": "TürkTrust macOS Sürücüleri",
-                "installerType": "page",
-                "url": "https://www.turktrust.com.tr/mac-os.html",
+                "key": "akia_mac",
+                "name": "AKİA Kart Yazılımı 1.8 (macOS)",
+                "installerType": "zip",
+                "url": "https://dl.turktrust.com.tr/Akia_macos_1_8_0.zip",
                 "optional": false,
-                "notes": "TürkTrust'ın macOS desteği kart okuyucu modeline göre değişiyor (Circle/ACR/ACS/Akia); otomatik seçim yapılamıyor, sayfadan okuyucunuza uygun paketi seçmeniz gerekiyor."
+                "notes": "TürkTrust akıllı kartınız için kart yazılımı. macOS Big Sur ve sonrası için TürkTrust'ın önerdiği sürümdür."
+              },
+              {
+                "key": "acr39_mac",
+                "name": "ACR39 Okuyucu Sürücüsü",
+                "installerType": "zip",
+                "url": "https://dl.turktrust.com.tr/ACS-MacOSX.zip",
+                "optional": false,
+                "notes": "ACR39 kart okuyucu sürücüsü. Okuyucunuz ACR39 veya ACR40 olabilir; ikisinin de sürücüsü kurulur, kullanmadığınız zararsızdır."
+              },
+              {
+                "key": "acr40_mac",
+                "name": "ACR40 Okuyucu Sürücüsü",
+                "installerType": "zip",
+                "url": "https://dl.turktrust.com.tr/Acr40Driver.zip",
+                "optional": false,
+                "notes": "ACR40 kart okuyucu sürücüsü (macOS Big Sur ve sonrası)."
               },
               {
                 "key": "arksigner",
