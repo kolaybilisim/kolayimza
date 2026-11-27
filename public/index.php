@@ -80,7 +80,6 @@
 
       <nav class="wizard-nav" id="wizard-nav">
         <button type="button" class="btn btn-outline" id="nav-back">&larr; Geri</button>
-        <button type="button" class="btn btn-primary" id="nav-next">İleri &rarr;</button>
       </nav>
 
     </div>

@@ -463,9 +463,8 @@ html, body {
   gap: 0.5rem;
   margin-bottom: 0.5rem;
 }
-.wizard-nav .btn { flex: 1 1 0; padding: 0.65rem 1rem; }
-.wizard-nav .btn:disabled { opacity: 0.4; cursor: not-allowed; }
-.wizard-nav[hidden] { display: none; }
+.wizard-nav .btn { flex: 0 0 auto; padding: 0.55rem 1.2rem; }
+.wizard-nav[hidden], #wizard[hidden], .btn[hidden] { display: none; }
 
 /* --- Modal --- */
 

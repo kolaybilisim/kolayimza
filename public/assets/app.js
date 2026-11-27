@@ -40,7 +40,7 @@
     cardId: null,
     platformId: null,
     detected: detectPlatform(),
-    maxReached: 1
+    page: 1
   };
 
   var el = {
@@ -68,19 +68,19 @@
     return state.manifest.platforms.find(function (p) { return p.id === id; });
   }
 
+  function reachableMax() {
+    if (!state.platformId) { return 1; }
+    if (!state.providerId || !state.cardId) { return 2; }
+    return 3;
+  }
+
   function updateNav() {
-    var back = document.getElementById("nav-back");
-    var next = document.getElementById("nav-next");
-    var n = state.page || 1;
-    back.disabled = n === 1;
-    next.hidden = n === 3;
-    document.getElementById("wizard-nav").classList.toggle("single", n === 3);
-    next.disabled = n === 1 ? !state.platformId : !state.cardId;
+    document.getElementById("wizard-nav").hidden = state.page === 1;
   }
 
   function goToPage(n) {
     state.page = n;
-    state.maxReached = Math.max(state.maxReached, n);
+    var max = reachableMax();
     document.querySelectorAll(".page").forEach(function (p) {
       p.classList.toggle("active", p.dataset.page === String(n));
     });
@@ -88,17 +88,13 @@
       var step = Number(li.dataset.step);
       li.classList.toggle("active", step === n);
       li.classList.toggle("done", step < n);
-      li.classList.toggle("reachable", step <= state.maxReached);
+      li.classList.toggle("reachable", step <= max);
     });
     updateNav();
   }
 
   document.getElementById("nav-back").addEventListener("click", function () {
     if (state.page > 1) { goToPage(state.page - 1); }
-  });
-  document.getElementById("nav-next").addEventListener("click", function () {
-    if (state.page === 1 && state.platformId) { renderProviders(); goToPage(2); }
-    else if (state.page === 2 && state.cardId) { renderResult(); goToPage(3); }
   });
 
   // --- Modal ---
@@ -126,7 +122,10 @@
   document.querySelectorAll("#stepper li").forEach(function (li) {
     li.addEventListener("click", function () {
       var step = Number(li.dataset.step);
-      if (step <= state.maxReached) { goToPage(step); }
+      if (step > reachableMax()) { return; }
+      if (step === 2) { renderProviders(); }
+      if (step === 3) { renderResult(); }
+      goToPage(step);
     });
   });
 
@@ -149,6 +148,8 @@
             state.platformId = pl.id;
             state.providerId = null;
             state.cardId = null;
+            el.cardStep.hidden = true;
+            el.cardGrid.innerHTML = "";
             renderPlatforms();
             renderProviders();
             goToPage(2);
@@ -204,15 +205,20 @@
     }
 
     el.cardStep.hidden = false;
-    updateNav();
+    renderCardPills(usable);
+    goToPage(2);
+  }
+
+  function renderCardPills(usable) {
     el.cardGrid.innerHTML = "";
     usable.forEach(function (c) {
       var pill = document.createElement("button");
       pill.type = "button";
-      pill.className = "pill";
+      pill.className = "pill" + (c.id === state.cardId ? " selected" : "");
       pill.textContent = c.name;
       pill.addEventListener("click", function () {
         state.cardId = c.id;
+        renderCardPills(usable);
         renderResult();
         goToPage(3);
       });
@@ -235,7 +241,11 @@
   function renderResult() {
     var p = provider(state.providerId);
     var c = card(p, state.cardId);
-    if (!p || !c) { return; }
+    if (!p || !c) {
+      el.winActions.hidden = true;
+      el.macActions.hidden = true;
+      return;
+    }
 
     var components = c.components[state.platformId] || [];
 
