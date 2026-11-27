@@ -18,9 +18,9 @@
     <div id="wizard" hidden>
 
       <ol class="stepper" id="stepper">
-        <li data-step="1" class="active">Bilgisayar</li>
-        <li data-step="2">Sağlayıcı</li>
-        <li data-step="3">Kurulum</li>
+        <li data-step="1" class="active"><span class="step-icon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 4h18a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-7v2h3v2H7v-2h3v-2H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/></svg></span>Bilgisayar</li>
+        <li data-step="2"><span class="step-icon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5l-8-3zm-1 14-4-4 1.4-1.4L11 13.2l4.6-4.6L17 10l-6 6z"/></svg></span>Sağlayıcı</li>
+        <li data-step="3"><span class="step-icon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 20h14v-2H5v2zm7-18v10.2L8.4 8.6 7 10l5 5 5-5-1.4-1.4L13 12.2V2h-2z"/></svg></span>Kurulum</li>
       </ol>
 
       <!-- SAYFA 1: Platform -->
