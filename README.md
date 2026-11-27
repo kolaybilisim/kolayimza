@@ -1,0 +1,51 @@
+# e-İmza Kurulum Yardımcısı
+
+`eimza.kolaybilisim.com` üzerinde yayınlanan, Sağlık Bakanlığı sistemlerine
+(ÜTS, MBYS, Reçetem) e-imza ile giriş için gereken bileşenleri (kart sürücüsü +
+imzalayıcı) kullanıcının seçimine göre kuran bir kurulum betiği üreten site.
+
+## Dizin yapısı
+
+```
+public/            -> web/ docroot'una rsync edilen her şey
+  index.php         sihirbaz arayüzü
+  generate.php      seçimlere göre betik üretir (ps1/bat/sh/raw)
+  api/manifest.php  providers.json'u JSON olarak servis eder
+  assets/           css/js
+  templates/        *.tpl betik şablonları (nginx tarafında doğrudan erişime kapalı)
+  data/providers.json  TEK kaynak: sağlayıcı × kart × OS × sürüm × resmi indirme URL'si
+scripts/
+  deploy.sh         public/ içeriğini web/ köküne rsync eder
+  pull-release.sh   GitHub'dan en son release tag'ini çeker, değiştiyse deploy.sh'i çalıştırır
+```
+
+`public/data/providers.json` ve `public/templates/*` nginx tarafında
+`.json`/`.tpl` uzantılarına doğrudan erişim engellendiği için güvenlidir;
+sadece `generate.php` ve `api/manifest.php` üzerinden okunur.
+
+## Yeni sağlayıcı/kart eklemek
+
+`public/data/providers.json` içine yeni bir `providers[].cards[]` girdisi
+eklemek yeterli — kod değişikliği gerekmez. Her bileşen için **resmi** indirme
+URL'si, sürüm, kurulum tipi (`exe`/`pkg`/`dmg`) ve varsa sessiz kurulum
+parametresi (`silentArgs`) belirtilir.
+
+## Yayınlama akışı
+
+1. Değişiklikler GitHub'a push edilir, bir release tag'i oluşturulur (örn. `v1.1.0`).
+2. ISPConfig cron job'u (bu site için, kullanıcı `web23`):
+   ```
+   */30 * * * * /var/www/clients/client1/web23/private/eimza-repo/scripts/pull-release.sh >> /var/www/clients/client1/web23/log/eimza-deploy.log 2>&1
+   ```
+3. `pull-release.sh` yeni tag varsa `deploy.sh`'i çağırır, `web/` güncellenir.
+
+Manuel dağıtım: `scripts/deploy.sh` doğrudan çalıştırılabilir (mevcut git
+checkout'u, tag'den bağımsız olarak yayınlar).
+
+## Güvenlik notları
+
+- `generate.php` tüm girdileri (`provider`, `card`, `os`, `format`) manifestteki
+  id'lere karşı whitelist ile doğrular; serbest metin asla üretilen betiğe
+  gömülmez (komut enjeksiyonu riski yok).
+- Hiçbir kurulum dosyası (ArkSigner, AKİS sürücüsü vb.) bu sunucuda
+  barındırılmaz; betikler her zaman üreticinin resmi adresinden indirir.

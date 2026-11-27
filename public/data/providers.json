@@ -1,0 +1,99 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-11-27",
+  "providers": [
+    {
+      "id": "kamusm",
+      "name": "TÜBİTAK Kamu SM",
+      "description": "Kamu Sertifikasyon Merkezi (e-Devlet, ÜTS, MBYS, Reçetem için en yaygın sağlayıcı)",
+      "cards": [
+        {
+          "id": "akis",
+          "name": "AKİS Akıllı Kart",
+          "components": {
+            "windows": [
+              {
+                "key": "akis",
+                "name": "AKİS Kart İzleme Aracı / Sürücüsü",
+                "version": "2.6.21",
+                "url": "https://www.kamusm.gov.tr/urunler/akilli-kart-okuyucu-ve-surucu-kurulumlari",
+                "installerType": "exe",
+                "silentArgs": null,
+                "optional": false,
+                "notes": "Kart okuyucu modeline göre doğru sürücü seçilmelidir; sayfadan manuel indirme gerekebilir."
+              },
+              {
+                "key": "arksigner",
+                "name": "ArkSigner E-İmza Uygulaması",
+                "version": "latest",
+                "url": "https://www.arksigner.com/indir",
+                "installerType": "exe",
+                "silentArgs": "/S",
+                "optional": false,
+                "notes": "Resmi indirme sayfası sürekli güncellendiği için doğrudan exe linki değil, indirme sayfası linki kullanılır."
+              },
+              {
+                "key": "java",
+                "name": "Java Runtime Environment",
+                "version": "8u (gerekirse)",
+                "url": "https://www.java.com/tr/download/",
+                "installerType": "exe",
+                "silentArgs": null,
+                "optional": true,
+                "notes": "ArkSigner kendi JRE'sini paketler; sadece eski imzalayıcılar için gerekebilir."
+              }
+            ],
+            "macos": [
+              {
+                "key": "arksigner",
+                "name": "ArkSigner (macOS)",
+                "version": "latest",
+                "url": "https://www.arksigner.com/indir",
+                "installerType": "pkg",
+                "silentArgs": null,
+                "optional": false,
+                "notes": "AKİS kart sürücüsü macOS'ta genellikle CCID standardı ile işletim sistemine gömülüdür; ayrıca sürücü kurulumu gerekmeyebilir."
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "etugra",
+      "name": "E-Tuğra EBG",
+      "description": "Özel e-imza sağlayıcısı (bazı kurumlarda Palma tabanlı kartlarla kullanılır)",
+      "cards": [
+        {
+          "id": "palma",
+          "name": "Palma Akıllı Kart",
+          "components": {
+            "windows": [
+              {
+                "key": "palma",
+                "name": "Palma Kart Sürücüsü",
+                "version": "latest",
+                "url": "https://www.e-tugra.com.tr/destek/surucu-indir",
+                "installerType": "exe",
+                "silentArgs": null,
+                "optional": false,
+                "notes": "E-Tuğra destek sayfasındaki güncel sürücü linki doğrulanmalı."
+              },
+              {
+                "key": "arksigner",
+                "name": "ArkSigner E-İmza Uygulaması",
+                "version": "latest",
+                "url": "https://www.arksigner.com/indir",
+                "installerType": "exe",
+                "silentArgs": "/S",
+                "optional": false,
+                "notes": null
+              }
+            ],
+            "macos": []
+          }
+        }
+      ]
+    }
+  ]
+}

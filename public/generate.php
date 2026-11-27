@@ -1,0 +1,178 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Kolay Bilişim e-İmza Kurulum Yardımcısı — betik üreteci.
+ * Tüm girdiler data/providers.json içindeki değerlere karşı whitelist
+ * doğrulamasından geçer; serbest metin asla üretilen betiğe gömülmez.
+ */
+
+const BASE_URL = 'https://eimza.kolaybilisim.com';
+const MANIFEST_PATH = __DIR__ . '/data/providers.json';
+const TEMPLATES_DIR = __DIR__ . '/templates';
+
+function fail(int $code, string $message): void
+{
+    http_response_code($code);
+    header('Content-Type: text/plain; charset=utf-8');
+    echo $message . "\n";
+    exit;
+}
+
+function load_manifest(): array
+{
+    $raw = @file_get_contents(MANIFEST_PATH);
+    if ($raw === false) {
+        fail(500, 'Manifest okunamadı.');
+    }
+    $data = json_decode($raw, true);
+    if (!is_array($data)) {
+        fail(500, 'Manifest ayrıştırılamadı.');
+    }
+    return $data;
+}
+
+/** @return array{provider: array, card: array, components: array} */
+function resolve_selection(array $manifest, string $providerId, string $cardId, string $os): array
+{
+    foreach ($manifest['providers'] ?? [] as $provider) {
+        if (($provider['id'] ?? null) !== $providerId) {
+            continue;
+        }
+        foreach ($provider['cards'] ?? [] as $card) {
+            if (($card['id'] ?? null) !== $cardId) {
+                continue;
+            }
+            $components = $card['components'][$os] ?? null;
+            if ($components === null) {
+                fail(400, 'Bu kart/işletim sistemi kombinasyonu desteklenmiyor.');
+            }
+            return ['provider' => $provider, 'card' => $card, 'components' => $components];
+        }
+    }
+    fail(400, 'Geçersiz sağlayıcı/kart seçimi.');
+}
+
+function render_template(string $name): string
+{
+    $path = TEMPLATES_DIR . '/' . $name;
+    $content = @file_get_contents($path);
+    if ($content === false) {
+        fail(500, 'Şablon bulunamadı: ' . $name);
+    }
+    return $content;
+}
+
+function escape_ps1(string $value): string
+{
+    return "'" . str_replace("'", "''", $value) . "'";
+}
+
+function escape_sh(string $value): string
+{
+    return "'" . str_replace("'", "'\\''", $value) . "'";
+}
+
+function build_components_ps1(array $components): string
+{
+    $blocks = [];
+    foreach ($components as $c) {
+        $name = escape_ps1((string) $c['name']);
+        $url = escape_ps1((string) $c['url']);
+        $ext = pathinfo((string) $c['url'], PATHINFO_EXTENSION);
+        $ext = preg_match('/^[a-zA-Z0-9]{1,5}$/', $ext) ? $ext : (string) ($c['installerType'] ?? 'exe');
+        $fileName = escape_ps1(preg_replace('/[^a-zA-Z0-9_-]/', '', (string) $c['key']) . '.' . $ext);
+        $silent = $c['silentArgs'] ?? null;
+        $silentArg = $silent ? escape_ps1((string) $silent) : '$null';
+        $required = empty($c['optional']) ? '$true' : '$false';
+        $blocks[] = "Kur-Bilesen -Ad {$name} -Url {$url} -DosyaAdi {$fileName} -SessizParametre {$silentArg} -Zorunlu {$required}";
+    }
+    return implode("\n", $blocks);
+}
+
+function build_components_sh(array $components): string
+{
+    $blocks = [];
+    foreach ($components as $c) {
+        $name = escape_sh((string) $c['name']);
+        $url = escape_sh((string) $c['url']);
+        $ext = pathinfo((string) $c['url'], PATHINFO_EXTENSION);
+        $ext = preg_match('/^[a-zA-Z0-9]{1,5}$/', $ext) ? $ext : (string) ($c['installerType'] ?? 'pkg');
+        $fileName = escape_sh(preg_replace('/[^a-zA-Z0-9_-]/', '', (string) $c['key']) . '.' . $ext);
+        $type = escape_sh((string) ($c['installerType'] ?? 'pkg'));
+        $blocks[] = "kur_bilesen {$name} {$url} {$fileName} {$type}";
+    }
+    return implode("\n", $blocks);
+}
+
+// --- Girdi doğrulama (whitelist: sadece manifestte var olan id'ler kabul edilir) ---
+
+$providerId = (string) ($_GET['provider'] ?? '');
+$cardId = (string) ($_GET['card'] ?? '');
+$os = (string) ($_GET['os'] ?? '');
+$format = (string) ($_GET['format'] ?? 'raw');
+
+if (!in_array($os, ['windows', 'macos'], true)) {
+    fail(400, 'Geçersiz işletim sistemi.');
+}
+if (!in_array($format, ['ps1', 'bat', 'sh', 'raw'], true)) {
+    fail(400, 'Geçersiz format.');
+}
+if ($os === 'windows' && !in_array($format, ['ps1', 'bat', 'raw'], true)) {
+    fail(400, 'Windows için format ps1, bat veya raw olmalı.');
+}
+if ($os === 'macos' && !in_array($format, ['sh', 'raw'], true)) {
+    fail(400, 'macOS için format sh veya raw olmalı.');
+}
+if (!preg_match('/^[a-z0-9_-]{1,40}$/', $providerId) || !preg_match('/^[a-z0-9_-]{1,40}$/', $cardId)) {
+    fail(400, 'Geçersiz sağlayıcı/kart kimliği.');
+}
+
+$manifest = load_manifest();
+$selection = resolve_selection($manifest, $providerId, $cardId, $os);
+$components = $selection['components'];
+
+if (count($components) === 0) {
+    fail(400, 'Bu kombinasyon için henüz tanımlı bileşen yok.');
+}
+
+$generatedAt = date('Y-m-d H:i');
+$providerName = (string) $selection['provider']['name'];
+$cardName = (string) $selection['card']['name'];
+
+if ($os === 'windows') {
+    if ($format === 'bat') {
+        $rawUrl = BASE_URL . '/generate.php?' . http_build_query([
+            'provider' => $providerId,
+            'card' => $cardId,
+            'os' => $os,
+            'format' => 'raw',
+        ]);
+        $output = str_replace('{{RAW_URL}}', $rawUrl, render_template('windows.bat.tpl'));
+        $downloadName = "eimza-kurulum-{$providerId}-{$cardId}.bat";
+        $contentType = 'application/bat';
+    } else { // ps1 or raw
+        $tpl = render_template('windows.ps1.tpl');
+        $tpl = str_replace('{{PROVIDER_NAME}}', $providerName, $tpl);
+        $tpl = str_replace('{{CARD_NAME}}', $cardName, $tpl);
+        $tpl = str_replace('{{GENERATED_AT}}', $generatedAt, $tpl);
+        $output = str_replace('{{COMPONENTS}}', build_components_ps1($components), $tpl);
+        $downloadName = "eimza-kurulum-{$providerId}-{$cardId}.ps1";
+        $contentType = $format === 'raw' ? 'text/plain' : 'application/octet-stream';
+    }
+} else { // macos
+    $tpl = render_template('macos.sh.tpl');
+    $tpl = str_replace('{{PROVIDER_NAME}}', $providerName, $tpl);
+    $tpl = str_replace('{{CARD_NAME}}', $cardName, $tpl);
+    $tpl = str_replace('{{GENERATED_AT}}', $generatedAt, $tpl);
+    $output = str_replace('{{COMPONENTS}}', build_components_sh($components), $tpl);
+    $downloadName = "eimza-kurulum-{$providerId}-{$cardId}.sh";
+    $contentType = $format === 'raw' ? 'text/plain' : 'application/octet-stream';
+}
+
+header('Content-Type: ' . $contentType . '; charset=utf-8');
+if ($format !== 'raw') {
+    header('Content-Disposition: attachment; filename="' . $downloadName . '"');
+}
+header('Cache-Control: no-store');
+echo $output;
