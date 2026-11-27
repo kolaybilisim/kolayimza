@@ -131,6 +131,7 @@ $list = $pdo->query('SELECT s.*,
 $rows = '';
 foreach ($list as $r) {
     if ($r['fin'] === 'ok') { $state = '<span class="badge ok">tamamlandı</span>'; }
+    elseif ($r['fin'] === 'manual' && (int) $r['fails'] === 0) { $state = '<span class="badge manual">manuel adım bekliyor</span>'; }
     elseif ($r['fin'] === 'fail' || (int) $r['fails'] > 0) { $state = '<span class="badge fail">' . (int) $r['fails'] . ' hata</span>'; }
     elseif ((int) $r['st'] > 0) { $state = '<span class="badge info">çalışıyor</span>'; }
     elseif ((int) $r['dl'] > 0) { $state = '<span class="badge manual">indirildi</span>'; }

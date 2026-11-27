@@ -7,6 +7,7 @@
 
 set -u
 HATA_SAYISI=0
+MANUEL_SAYISI=0
 SON_HATA=""
 GECICI=$(mktemp -d)
 KOD='{{KOD}}'
@@ -28,7 +29,7 @@ hata() { echo "HATA: $1"; HATA_SAYISI=$((HATA_SAYISI+1)); SON_HATA="$1"; }
 
 kur_pkg() {
     local pkg="$1" ad="$2"
-    sudo installer -pkg "$pkg" -target / \
+    sudo installer -pkg "$pkg" -target / </dev/null \
         && echo "$ad kurulumu tamamlandı." \
         || hata "$ad kurulumu başarısız oldu."
 }
@@ -37,7 +38,7 @@ kur_bilesen() {
     local once=$HATA_SAYISI anahtar="${3%.*}" durum="ok"
     SON_HATA=""
     kur_bilesen_ic "$@"
-    if [ "$4" == "page" ]; then durum="manual"
+    if [ "$4" == "page" ]; then durum="manual"; MANUEL_SAYISI=$((MANUEL_SAYISI+1))
     elif [ "$HATA_SAYISI" -gt "$once" ]; then durum="fail"; fi
     bildir component "$anahtar" "$durum" "$SON_HATA"
 }
@@ -49,7 +50,10 @@ kur_bilesen_ic() {
     if [ "$tip" == "page" ]; then
         echo "Bu bileşen otomatik kurulamıyor, resmi sayfa tarayıcınızda açılıyor: $url"
         open "$url" 2>/dev/null || echo "Lütfen bu adresi tarayıcınızda açın: $url"
-        read -r -p "Kurulumu tamamladıktan sonra devam etmek için Enter'a basın..." _
+        # curl ... | bash ile çalışırken stdin betiğin kendisidir; Enter'ı terminalden oku.
+        if [ -r /dev/tty ]; then
+            read -r -p "Kurulumu tamamladıktan sonra devam etmek için Enter'a basın..." _ </dev/tty 2>/dev/null || true
+        fi
         return
     fi
 
@@ -67,7 +71,7 @@ kur_bilesen_ic() {
         dmg)
             local baglama_noktasi
             baglama_noktasi=$(mktemp -d)
-            if ! hdiutil attach "$hedef" -mountpoint "$baglama_noktasi" -nobrowse -quiet; then
+            if ! hdiutil attach "$hedef" -mountpoint "$baglama_noktasi" -nobrowse -quiet </dev/null; then
                 hata "$ad için .dmg bağlanamadı: $hedef"
                 return
             fi
@@ -88,7 +92,7 @@ kur_bilesen_ic() {
         zip)
             local cikartma_klasoru="$GECICI/${dosya_adi%.zip}"
             mkdir -p "$cikartma_klasoru"
-            if ! unzip -q "$hedef" -d "$cikartma_klasoru"; then
+            if ! unzip -q "$hedef" -d "$cikartma_klasoru" </dev/null; then
                 hata "$ad arşivi açılamadı: $hedef"
                 return
             fi
@@ -116,11 +120,15 @@ bildir start "" info ""
 
 {{COMPONENTS}}
 
-if [ "$HATA_SAYISI" -eq 0 ]; then bildir finish "" ok "hata sayisi: 0"; else bildir finish "" fail "hata sayisi: $HATA_SAYISI"; fi
+if [ "$HATA_SAYISI" -gt 0 ]; then bildir finish "" fail "hata sayisi: $HATA_SAYISI, manuel adim: $MANUEL_SAYISI"
+elif [ "$MANUEL_SAYISI" -gt 0 ]; then bildir finish "" manual "manuel adim: $MANUEL_SAYISI"
+else bildir finish "" ok "hata sayisi: 0"; fi
 
 echo ""
-if [ "$HATA_SAYISI" -eq 0 ]; then
+if [ "$HATA_SAYISI" -eq 0 ] && [ "$MANUEL_SAYISI" -eq 0 ]; then
     echo "Kurulum tamamlandı. Tarayıcınızı yeniden başlatıp e-imza ile giriş yapmayı deneyebilirsiniz."
+elif [ "$HATA_SAYISI" -eq 0 ]; then
+    echo "Otomatik adımlar tamamlandı. $MANUEL_SAYISI manuel adım sizin tarafınızdan tamamlanmalı (yukarıda belirtilen sayfadan indirip kurun)."
 else
     echo "Kurulum $HATA_SAYISI hata ile tamamlandı. Yukarıdaki manuel indirme linklerini kontrol edin."
 fi

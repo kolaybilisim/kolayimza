@@ -9,6 +9,7 @@
 
 $ErrorActionPreference = "Stop"
 $script:HataSayisi = 0
+$script:ManuelSayisi = 0
 $script:SonHata = ""
 $script:Kod = '{{KOD}}'
 $script:KodGoster = '{{KOD_GOSTER}}'
@@ -87,7 +88,7 @@ function Kur-Bilesen {
     $script:SonHata = ""
     Kur-BilesenIc @PSBoundParameters
     $anahtar = [System.IO.Path]::GetFileNameWithoutExtension($DosyaAdi)
-    if ($Tip -eq "page") { Bildir "component" $anahtar "manual" "" }
+    if ($Tip -eq "page") { $script:ManuelSayisi++; Bildir "component" $anahtar "manual" "" }
     elseif ($script:HataSayisi -gt $oncekiHata) { Bildir "component" $anahtar "fail" $script:SonHata }
     else { Bildir "component" $anahtar "ok" "" }
 }
@@ -181,10 +182,14 @@ Bildir "start" "" "info" ""
 
 {{COMPONENTS}}
 
-Bildir "finish" "" $(if ($script:HataSayisi -eq 0) { "ok" } else { "fail" }) "hata sayisi: $($script:HataSayisi)"
+if ($script:HataSayisi -gt 0) { Bildir "finish" "" "fail" "hata sayisi: $($script:HataSayisi), manuel adim: $($script:ManuelSayisi)" }
+elseif ($script:ManuelSayisi -gt 0) { Bildir "finish" "" "manual" "manuel adim: $($script:ManuelSayisi)" }
+else { Bildir "finish" "" "ok" "hata sayisi: 0" }
 
 Write-Host ""
-if ($script:HataSayisi -eq 0) {
+if ($script:HataSayisi -eq 0 -and $script:ManuelSayisi -gt 0) {
+    Write-Host "Otomatik adımlar tamamlandı. $($script:ManuelSayisi) manuel adım sizin tarafınızdan tamamlanmalı (açılan sayfadan indirip kurun)." -ForegroundColor Yellow
+} elseif ($script:HataSayisi -eq 0) {
     Write-Host "Kurulum tamamlandı. Tarayıcınızı yeniden başlatıp e-imza ile giriş yapmayı deneyebilirsiniz." -ForegroundColor Green
 } else {
     Write-Host "Kurulum $($script:HataSayisi) hata ile tamamlandı. Yukarıdaki manuel indirme linklerini kontrol edin." -ForegroundColor Yellow
