@@ -68,7 +68,18 @@
     return state.manifest.platforms.find(function (p) { return p.id === id; });
   }
 
+  function updateNav() {
+    var back = document.getElementById("nav-back");
+    var next = document.getElementById("nav-next");
+    var n = state.page || 1;
+    back.disabled = n === 1;
+    next.hidden = n === 3;
+    document.getElementById("wizard-nav").classList.toggle("single", n === 3);
+    next.disabled = n === 1 ? !state.platformId : !state.cardId;
+  }
+
   function goToPage(n) {
+    state.page = n;
     state.maxReached = Math.max(state.maxReached, n);
     document.querySelectorAll(".page").forEach(function (p) {
       p.classList.toggle("active", p.dataset.page === String(n));
@@ -79,7 +90,38 @@
       li.classList.toggle("done", step < n);
       li.classList.toggle("reachable", step <= state.maxReached);
     });
+    updateNav();
   }
+
+  document.getElementById("nav-back").addEventListener("click", function () {
+    if (state.page > 1) { goToPage(state.page - 1); }
+  });
+  document.getElementById("nav-next").addEventListener("click", function () {
+    if (state.page === 1 && state.platformId) { renderProviders(); goToPage(2); }
+    else if (state.page === 2 && state.cardId) { renderResult(); goToPage(3); }
+  });
+
+  // --- Modal ---
+
+  var modal = document.getElementById("modal");
+  function showModal(title, text, code, warn) {
+    document.getElementById("modal-title").textContent = title;
+    document.getElementById("modal-text").textContent = text;
+    var c = document.getElementById("modal-code");
+    c.hidden = !code;
+    c.textContent = code || "";
+    var ic = document.getElementById("modal-icon");
+    ic.className = "modal-icon" + (warn ? " warn" : "");
+    ic.innerHTML = warn
+      ? '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 1 21h22L12 2zm1 15h-2v-2h2v2zm0-4h-2V9h2v4z"/></svg>'
+      : '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-2 15-5-5 1.4-1.4L10 14.2l7.6-7.6L19 8l-9 9z"/></svg>';
+    modal.hidden = false;
+    document.getElementById("modal-ok").focus();
+  }
+  function closeModal() { modal.hidden = true; }
+  document.getElementById("modal-ok").addEventListener("click", closeModal);
+  modal.addEventListener("click", function (ev) { if (ev.target === modal) { closeModal(); } });
+  document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") { closeModal(); } });
 
   document.querySelectorAll("#stepper li").forEach(function (li) {
     li.addEventListener("click", function () {
@@ -162,6 +204,7 @@
     }
 
     el.cardStep.hidden = false;
+    updateNav();
     el.cardGrid.innerHTML = "";
     usable.forEach(function (c) {
       var pill = document.createElement("button");
@@ -271,20 +314,28 @@
     }
   }
 
-  function copyToClipboard(text) {
-    navigator.clipboard.writeText(text).then(function () {
-      alert("Komut kopyalandı. Terminale/PowerShell'e yapıştırıp çalıştırabilirsiniz.");
-    });
+  function copyToClipboard(text, where) {
+    function ok() {
+      showModal("Komut kopyalandı", "Şimdi " + where + " açıp yapıştırın (Ctrl+V / ⌘V) ve Enter'a basın.", text);
+    }
+    function manual() {
+      showModal("Otomatik kopyalanamadı", "Aşağıdaki komutu seçip elle kopyalayın.", text, true);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(ok, manual);
+    } else {
+      manual();
+    }
   }
 
   document.getElementById("copy-cmd-windows").addEventListener("click", function () {
     var url = location.origin + buildUrl("raw");
-    copyToClipboard("irm '" + url + "' | iex");
+    copyToClipboard("irm '" + url + "' | iex", "PowerShell'i yönetici olarak");
   });
 
   document.getElementById("copy-cmd-macos").addEventListener("click", function () {
     var url = location.origin + buildUrl("raw");
-    copyToClipboard("curl -fsSL '" + url + "' | bash");
+    copyToClipboard("curl -fsSL '" + url + "' | bash", "Terminal'i");
   });
 
   document.addEventListener("click", function (ev) {

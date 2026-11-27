@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>e-İmza Kurulum Yardımcısı | Kolay Bilişim</title>
-<link rel="stylesheet" href="/assets/style.css">
+<link rel="stylesheet" href="/assets/style.css?v=<?= filemtime(__DIR__ . '/assets/style.css') ?>">
 </head>
 <body>
 <div class="shell">
@@ -78,6 +78,11 @@
            hiçbir kurulum dosyası bizim sunucumuzda barındırılmaz.</p>
       </section>
 
+      <nav class="wizard-nav" id="wizard-nav">
+        <button type="button" class="btn btn-outline" id="nav-back">&larr; Geri</button>
+        <button type="button" class="btn btn-primary" id="nav-next">İleri &rarr;</button>
+      </nav>
+
     </div>
   </main>
 
@@ -86,6 +91,16 @@
   </footer>
 </div>
 
-<script src="/assets/app.js"></script>
+<div class="modal-backdrop" id="modal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-icon" id="modal-icon"></div>
+    <h2 id="modal-title"></h2>
+    <p id="modal-text"></p>
+    <pre class="modal-code" id="modal-code" hidden></pre>
+    <button type="button" class="btn btn-primary btn-block" id="modal-ok">Tamam</button>
+  </div>
+</div>
+
+<script src="/assets/app.js?v=<?= filemtime(__DIR__ . '/assets/app.js') ?>"></script>
 </body>
 </html>
