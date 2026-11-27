@@ -35,7 +35,14 @@ New-Item -ItemType Directory -Force -Path $gecici | Out-Null
 
 function Calistir-Kurulum {
     param([string]$Dosya, [string]$SessizParametre)
-    if ($SessizParametre) {
+    if ($Dosya -like "*.msi") {
+        $msiArgumanlari = "/i `"$Dosya`""
+        if ($SessizParametre) { $msiArgumanlari = "$msiArgumanlari $SessizParametre" }
+        $islem = Start-Process -FilePath "msiexec.exe" -ArgumentList $msiArgumanlari -Wait -PassThru
+        if ($islem.ExitCode -ne 0 -and $islem.ExitCode -ne 3010) {
+            throw "msiexec çıkış kodu: $($islem.ExitCode)"
+        }
+    } elseif ($SessizParametre) {
         Start-Process -FilePath $Dosya -ArgumentList $SessizParametre -Wait
     } else {
         Start-Process -FilePath $Dosya -Wait
