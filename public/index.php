@@ -10,8 +10,6 @@
 <div class="shell">
   <header class="hero">
       <img class="hero-logo" src="/assets/kolaybilisim-logo.png" alt="Kolay Bilişim">
-      <p>ÜTS, MBYS, Reçetem gibi Sağlık Bakanlığı sistemlerine e-imza ile giriş
-         yapamıyor musunuz? 3 adımda gerekli her şeyi kuran bir betik hazırlayalım.</p>
   </header>
 
   <main id="app">
@@ -27,7 +25,8 @@
 
       <!-- SAYFA 1: Platform -->
       <section class="page active" data-page="1">
-        <h2>Bilgisayarınızın türü nedir?</h2>
+        <p class="intro">ÜTS, MBYS, Reçetem gibi Sağlık Bakanlığı sistemlerine e-imza ile giriş
+           yapamıyor musunuz? 3 adımda gerekli her şeyi kuran bir betik hazırlayalım.</p>
         <div class="platform-group">
           <p class="platform-group-label">Windows</p>
           <div class="pill-grid pill-grid-lg" data-group="windows"></div>
@@ -48,8 +47,6 @@
 
       <!-- SAYFA 2: Sağlayıcı -->
       <section class="page" data-page="2">
-        <button class="back-btn" data-back="1" type="button">&larr; Geri</button>
-        <h2>E-imza sağlayıcınız hangisi?</h2>
         <div id="provider-grid" class="card-grid"></div>
         <div id="card-step" hidden>
           <p class="platform-group-label">Kartınız / yazılımınız</p>
@@ -59,19 +56,21 @@
 
       <!-- SAYFA 3: Sonuç -->
       <section class="page" data-page="3">
-        <button class="back-btn" data-back="2" type="button">&larr; Geri</button>
-        <h2>Kurulum</h2>
         <div id="components-preview"></div>
 
         <div class="actions" id="os-windows-actions" hidden>
-          <a class="btn btn-primary" id="dl-bat">.bat indir (çift tıkla çalıştır)</a>
-          <a class="btn" id="dl-ps1">.ps1 indir</a>
-          <button class="btn btn-ghost" id="copy-cmd-windows" type="button">PowerShell komutunu kopyala</button>
+          <a class="btn btn-primary btn-block" id="dl-bat"></a>
+          <div class="actions-row">
+            <a class="btn btn-outline" id="dl-ps1">.ps1 indir</a>
+            <button class="btn btn-outline" id="copy-cmd-windows" type="button"></button>
+          </div>
         </div>
 
         <div class="actions" id="os-macos-actions" hidden>
-          <a class="btn btn-primary" id="dl-sh">.sh indir</a>
-          <button class="btn btn-ghost" id="copy-cmd-macos" type="button">Terminal komutunu kopyala</button>
+          <a class="btn btn-primary btn-block" id="dl-sh"></a>
+          <div class="actions-row">
+            <button class="btn btn-outline" id="copy-cmd-macos" type="button"></button>
+          </div>
         </div>
 
         <p class="hint">Betik, listedeki her bileşeni kurmaya/güncellemeye çalışır ve

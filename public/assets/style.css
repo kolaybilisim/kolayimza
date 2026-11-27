@@ -31,22 +31,24 @@ html, body {
 
 .hero {
   flex: 0 0 auto;
-  padding: 1rem 0 0.6rem;
+  padding: 0.9rem 0 0.5rem;
   text-align: center;
 }
 
 .hero-logo {
   display: block;
-  height: 34px;
+  height: 30px;
   width: auto;
-  margin: 0 auto 0.5rem;
+  margin: 0 auto;
 }
 
-.hero p {
+.intro {
+  flex: 0 0 auto;
   color: var(--muted);
-  max-width: 480px;
-  margin: 0 auto;
+  max-width: 440px;
+  margin: 0 auto 1rem;
   font-size: 0.85rem;
+  text-align: center;
 }
 
 .status {
@@ -69,40 +71,42 @@ html, body {
   flex-direction: column;
 }
 
-/* --- Stepper --- */
+/* --- Sekmeler (stepper) --- */
 
 .stepper {
   flex: 0 0 auto;
   display: flex;
-  justify-content: center;
-  gap: 1.5rem;
   list-style: none;
-  padding: 0;
+  padding: 0.3rem;
   margin: 0 0 0.75rem;
-  font-size: 0.78rem;
-  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  gap: 0.3rem;
 }
 
 .stepper li {
-  position: relative;
-  padding-left: 1.3rem;
+  flex: 1 1 0;
+  text-align: center;
+  padding: 0.55rem 0.4rem;
+  border-radius: 9px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--muted);
+  cursor: not-allowed;
+  transition: background 0.15s, color 0.15s;
 }
 
-.stepper li::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 0.6rem;
-  height: 0.6rem;
-  border-radius: 50%;
-  background: var(--border);
-}
+.stepper li.reachable { cursor: pointer; }
+.stepper li.reachable:hover { background: var(--bg); }
 
-.stepper li.active { color: var(--primary); font-weight: 600; }
-.stepper li.active::before { background: var(--primary); }
-.stepper li.done::before { background: #9bb8ff; }
+.stepper li.done { color: var(--fg); }
+
+.stepper li.active {
+  background: var(--primary);
+  color: #fff;
+  font-weight: 600;
+}
 
 /* --- Sayfalar --- */
 
@@ -119,27 +123,11 @@ html, body {
   margin-bottom: 0.75rem;
 }
 
-.page.active { display: flex; flex-direction: column; }
-
-.page h2 {
-  flex: 0 0 auto;
-  font-size: 1.05rem;
-  margin: 0 0 0.9rem;
-  text-align: center;
+.page.active {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
-
-.back-btn {
-  flex: 0 0 auto;
-  align-self: flex-start;
-  background: none;
-  border: none;
-  color: var(--muted);
-  font-size: 0.82rem;
-  cursor: pointer;
-  padding: 0;
-  margin-bottom: 0.6rem;
-}
-.back-btn:hover { color: var(--primary); }
 
 /* --- Sağlayıcı kartları --- */
 
@@ -387,11 +375,18 @@ html, body {
   display: block;
 }
 
-.actions { flex: 0 0 auto; display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.75rem; }
+.actions { flex: 0 0 auto; display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 0.75rem; }
+.actions[hidden] { display: none; }
+
+.actions-row { display: flex; gap: 0.5rem; }
+.actions-row .btn { flex: 1 1 0; }
 
 .btn {
-  display: inline-block;
-  padding: 0.55rem 1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.6rem 1rem;
   border-radius: 10px;
   border: 1.5px solid var(--primary);
   color: var(--primary);
@@ -400,10 +395,17 @@ html, body {
   cursor: pointer;
   font-size: 0.86rem;
   font-weight: 500;
+  text-align: center;
 }
 
 .btn-primary { background: var(--primary); color: #fff; }
-.btn-ghost { background: transparent; border-color: var(--border); color: var(--fg); }
+.btn-outline { border-color: var(--border); color: var(--fg); }
+.btn-block { width: 100%; padding: 0.75rem 1rem; font-size: 0.92rem; }
+
+.btn-icon { display: inline-flex; width: 18px; height: 18px; flex: 0 0 auto; }
+.btn-icon svg { width: 100%; height: 100%; }
+
+.btn-sub { font-weight: 400; opacity: 0.85; font-size: 0.78rem; }
 
 .hint { flex: 0 0 auto; color: var(--muted); font-size: 0.78rem; margin: 0; }
 

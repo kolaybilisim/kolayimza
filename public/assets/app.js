@@ -8,7 +8,9 @@
     driver: '<svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1" fill="#65707d"/><rect x="3" y="9" width="3" height="2" fill="#65707d"/><rect x="3" y="13" width="3" height="2" fill="#65707d"/><rect x="18" y="9" width="3" height="2" fill="#65707d"/><rect x="18" y="13" width="3" height="2" fill="#65707d"/><rect x="9" y="3" width="2" height="3" fill="#65707d"/><rect x="13" y="3" width="2" height="3" fill="#65707d"/><rect x="9" y="18" width="2" height="3" fill="#65707d"/><rect x="13" y="18" width="2" height="3" fill="#65707d"/></svg>',
     signer: '<svg viewBox="0 0 24 24"><polygon points="15,3 21,9 9,21 3,21 3,15" fill="#65707d"/><polygon points="3,21 6,21 3,18" fill="#9aa3ad"/></svg>',
     page: '<svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="1.5" fill="#c98a2e"/><rect x="3.2" y="8.5" width="17.6" height="10.3" fill="#fff6ea"/><circle cx="5" cy="6.2" r="0.9" fill="#fff6ea"/><circle cx="7.6" cy="6.2" r="0.9" fill="#fff6ea"/><circle cx="10.2" cy="6.2" r="0.9" fill="#fff6ea"/></svg>',
-    info: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#8a94a6"/><rect x="10.8" y="10" width="2.4" height="7" rx="1" fill="#ffffff"/><circle cx="12" cy="7" r="1.5" fill="#ffffff"/></svg>'
+    info: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#8a94a6"/><rect x="10.8" y="10" width="2.4" height="7" rx="1" fill="#ffffff"/><circle cx="12" cy="7" r="1.5" fill="#ffffff"/></svg>',
+    download: '<svg viewBox="0 0 24 24"><rect x="11" y="3" width="2" height="10" fill="currentColor"/><polygon points="6,11 18,11 12,17" fill="currentColor"/><rect x="4" y="19" width="16" height="2" fill="currentColor"/></svg>',
+    copy: '<svg viewBox="0 0 24 24"><rect x="3" y="7" width="12" height="14" rx="1.5" fill="currentColor" opacity="0.55"/><rect x="8" y="3" width="13" height="14" rx="1.5" fill="currentColor"/></svg>'
   };
 
   function componentIcon(comp) {
@@ -37,7 +39,8 @@
     providerId: null,
     cardId: null,
     platformId: null,
-    detected: detectPlatform()
+    detected: detectPlatform(),
+    maxReached: 1
   };
 
   var el = {
@@ -66,6 +69,7 @@
   }
 
   function goToPage(n) {
+    state.maxReached = Math.max(state.maxReached, n);
     document.querySelectorAll(".page").forEach(function (p) {
       p.classList.toggle("active", p.dataset.page === String(n));
     });
@@ -73,11 +77,15 @@
       var step = Number(li.dataset.step);
       li.classList.toggle("active", step === n);
       li.classList.toggle("done", step < n);
+      li.classList.toggle("reachable", step <= state.maxReached);
     });
   }
 
-  document.querySelectorAll(".back-btn").forEach(function (btn) {
-    btn.addEventListener("click", function () { goToPage(Number(btn.dataset.back)); });
+  document.querySelectorAll("#stepper li").forEach(function (li) {
+    li.addEventListener("click", function () {
+      var step = Number(li.dataset.step);
+      if (step <= state.maxReached) { goToPage(step); }
+    });
   });
 
   // --- Sayfa 1: platform ---
@@ -223,10 +231,18 @@
     el.macActions.hidden = isWindows;
 
     if (isWindows) {
-      document.getElementById("dl-bat").href = buildUrl("bat");
+      var dlBat = document.getElementById("dl-bat");
+      dlBat.href = buildUrl("bat");
+      dlBat.innerHTML = '<span class="btn-icon">' + ICONS.download + '</span>.bat indir <span class="btn-sub">(çift tıkla çalıştır)</span>';
       document.getElementById("dl-ps1").href = buildUrl("ps1");
+      var copyWin = document.getElementById("copy-cmd-windows");
+      copyWin.innerHTML = '<span class="btn-icon">' + ICONS.copy + "</span>PowerShell komutu";
     } else {
-      document.getElementById("dl-sh").href = buildUrl("sh");
+      var dlSh = document.getElementById("dl-sh");
+      dlSh.href = buildUrl("sh");
+      dlSh.innerHTML = '<span class="btn-icon">' + ICONS.download + "</span>.sh indir";
+      var copyMac = document.getElementById("copy-cmd-macos");
+      copyMac.innerHTML = '<span class="btn-icon">' + ICONS.copy + "</span>Terminal komutu";
     }
   }
 
@@ -260,6 +276,7 @@
       state.manifest = data;
       if (state.detected) { state.platformId = state.detected; }
       renderPlatforms();
+      goToPage(1);
       el.status.hidden = true;
       el.wizard.hidden = false;
     })
