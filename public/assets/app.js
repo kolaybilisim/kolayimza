@@ -203,16 +203,41 @@
       return;
     }
 
+    function infoHtml(comp) {
+      return comp.notes
+        ? '<span class="info-wrap"><button type="button" class="info-btn" aria-label="Bilgi">' + ICONS.info +
+          '</button><span class="info-tooltip">' + comp.notes + "</span></span>"
+        : "";
+    }
+
+    function singleRow(comp) {
+      var tag = comp.optional ? '<span class="tag tag-optional">opsiyonel</span>' : "";
+      var manual = comp.installerType === "page" ? '<span class="tag tag-manual">manuel adım gerekli</span>' : "";
+      return '<li><span class="preview-icon">' + componentIcon(comp) + '</span><span class="preview-body">' +
+        "<span class=\"preview-name\">" + comp.name + "</span> " + tag + manual + infoHtml(comp) + "</span></li>";
+    }
+
+    function choiceGroupRow(items) {
+      var rows = items.map(function (comp) {
+        return '<div class="choice-item"><span class="preview-icon">' + componentIcon(comp) + '</span><span class="preview-body">' +
+          "<span class=\"preview-name\">" + comp.name + "</span>" + infoHtml(comp) + "</span></div>";
+      }).join('<div class="choice-or">veya</div>');
+      return '<li class="preview-group"><p class="group-label">Hangisine sahip olduğunuzu bilmiyorsanız ikisi de güvenle kurulur:</p>' + rows + "</li>";
+    }
+
+    var groups = [];
+    components.forEach(function (comp) {
+      var last = groups[groups.length - 1];
+      if (comp.choiceGroup && last && last.choiceGroup === comp.choiceGroup) {
+        last.items.push(comp);
+      } else {
+        groups.push({ choiceGroup: comp.choiceGroup || null, items: [comp] });
+      }
+    });
+
     el.preview.innerHTML = '<p class="preview-title">Kurulacak / güncellenecek bileşenler:</p><ul class="preview-list">' +
-      components.map(function (comp) {
-        var tag = comp.optional ? '<span class="tag tag-optional">opsiyonel</span>' : "";
-        var manual = comp.installerType === "page" ? '<span class="tag tag-manual">manuel adım gerekli</span>' : "";
-        var info = comp.notes
-          ? '<span class="info-wrap"><button type="button" class="info-btn" aria-label="Bilgi">' + ICONS.info +
-            '</button><span class="info-tooltip">' + comp.notes + "</span></span>"
-          : "";
-        return '<li><span class="preview-icon">' + componentIcon(comp) + '</span><span class="preview-body">' +
-          "<span class=\"preview-name\">" + comp.name + "</span> " + tag + manual + info + "</span></li>";
+      groups.map(function (g) {
+        return g.items.length > 1 ? choiceGroupRow(g.items) : singleRow(g.items[0]);
       }).join("") + "</ul>";
 
     el.preview.querySelectorAll(".info-btn").forEach(function (btn) {
