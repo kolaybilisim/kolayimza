@@ -206,7 +206,7 @@
     el.preview.innerHTML = '<p class="preview-title">Kurulacak / güncellenecek bileşenler:</p><ul class="preview-list">' +
       components.map(function (comp) {
         var tag = comp.optional ? '<span class="tag tag-optional">opsiyonel</span>' : "";
-        var manual = comp.installerType === "page" ? '<span class="tag tag-manual">tarayıcıda açılır</span>' : "";
+        var manual = comp.installerType === "page" ? '<span class="tag tag-manual">manuel adım gerekli</span>' : "";
         var info = comp.notes
           ? '<span class="info-wrap"><button type="button" class="info-btn" aria-label="Bilgi">' + ICONS.info +
             '</button><span class="info-tooltip">' + comp.notes + "</span></span>"

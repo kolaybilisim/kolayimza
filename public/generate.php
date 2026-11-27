@@ -76,8 +76,9 @@ function escape_sh(string $value): string
     return "'" . str_replace("'", "'\\''", $value) . "'";
 }
 
-const PS1_INSTALLER_TYPES = ['exe', 'msi', 'zip', 'page'];
+const PS1_INSTALLER_TYPES = ['exe', 'msi', 'zip', 'jre-zip', 'page'];
 const SH_INSTALLER_TYPES = ['pkg', 'dmg', 'zip', 'page'];
+const EXTENSIONLESS_TYPE_EXT = ['jre-zip' => 'zip'];
 
 function build_components_ps1(array $components): string
 {
@@ -90,7 +91,7 @@ function build_components_ps1(array $components): string
         $name = escape_ps1((string) $c['name']);
         $url = escape_ps1((string) $c['url']);
         $ext = pathinfo((string) $c['url'], PATHINFO_EXTENSION);
-        $ext = preg_match('/^[a-zA-Z0-9]{1,5}$/', $ext) ? $ext : $type;
+        $ext = preg_match('/^[a-zA-Z0-9]{1,5}$/', $ext) ? $ext : (EXTENSIONLESS_TYPE_EXT[$type] ?? $type);
         $fileName = escape_ps1(preg_replace('/[^a-zA-Z0-9_-]/', '', (string) $c['key']) . '.' . $ext);
         $silent = $c['silentArgs'] ?? null;
         $silentArg = $silent ? escape_ps1((string) $silent) : '$null';

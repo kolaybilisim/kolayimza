@@ -75,6 +75,33 @@ function Kur-Bilesen {
 
     if (-not (Test-Path $hedef)) { return }
 
+    if ($Tip -eq "jre-zip") {
+        try {
+            $cikartmaKlasoru = Join-Path $gecici ([System.IO.Path]::GetFileNameWithoutExtension($DosyaAdi))
+            Write-Host "Arşiv açılıyor: $DosyaAdi"
+            Expand-Archive -Path $hedef -DestinationPath $cikartmaKlasoru -Force
+            $jreKlasoru = Get-ChildItem -Path $cikartmaKlasoru -Directory | Select-Object -First 1
+            if (-not $jreKlasoru) {
+                Write-Hata "$Ad arşivi beklenmeyen bir yapıda. Manuel inceleyin: $cikartmaKlasoru"
+                return
+            }
+            $hedefKlasor = "C:\Program Files\OpenJDK\jre"
+            New-Item -ItemType Directory -Force -Path (Split-Path $hedefKlasor) | Out-Null
+            if (Test-Path $hedefKlasor) { Remove-Item $hedefKlasor -Recurse -Force }
+            Move-Item -Path $jreKlasoru.FullName -Destination $hedefKlasor -Force
+
+            [Environment]::SetEnvironmentVariable("JAVA_HOME", $hedefKlasor, "Machine")
+            $mevcutYol = [Environment]::GetEnvironmentVariable("Path", "Machine")
+            if ($mevcutYol -notlike "*$hedefKlasor\bin*") {
+                [Environment]::SetEnvironmentVariable("Path", "$mevcutYol;$hedefKlasor\bin", "Machine")
+            }
+            Write-Host "$Ad kuruldu: $hedefKlasor (JAVA_HOME ve PATH ayarlandı)" -ForegroundColor Green
+        } catch {
+            Write-Hata "$Ad kurulumu başarısız oldu: $($_.Exception.Message)"
+        }
+        return
+    }
+
     try {
         if ($Tip -eq "zip") {
             $cikartmaKlasoru = Join-Path $gecici ([System.IO.Path]::GetFileNameWithoutExtension($DosyaAdi))

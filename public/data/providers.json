@@ -20,14 +20,14 @@
           "name": "AKİS Akıllı Kart",
           "components": {
             "win32": [
-              { "key": "akis_driver", "name": "AKİS Kart Sürücüsü", "installerType": "page", "url": "https://kamusm.bilgem.tubitak.gov.tr/islemler/surucu_yukleme_servisi/", "optional": false, "notes": "Sayfa kart okuyucu modelinize göre sürücü seçtiriyor; otomatik indirme yapılamıyor." },
+              { "key": "akis_driver", "name": "AKİS Kart Sürücüsü", "installerType": "zip", "url": "https://akiskart.bilgem.tubitak.gov.tr/wp-content/uploads/sites/33/2022/10/AKIS-Yonetici-x86-2.7.zip", "optional": false, "notes": "TÜBİTAK BİLGEM'in resmi AKİS sürücü paketi." },
               { "key": "arksigner", "name": "ArkSigner (MSI)", "installerType": "msi", "url": "https://downloadark.com/ArkSigner-Installer-MSI-v2.2.16.18.msi", "silentArgs": "/quiet /norestart", "optional": false },
-              { "key": "java", "name": "Java", "installerType": "page", "url": "https://www.java.com/tr/download/", "optional": false, "notes": "Güncel ArkSigner kendi çalışma ortamını içerir; eski kurumsal sistemlerde hâlâ ayrı Java istenebilir." }
+              { "key": "java", "name": "Java", "installerType": "jre-zip", "url": "https://api.adoptium.net/v3/binary/latest/8/ga/windows/x32/jre/hotspot/normal/eclipse?project=jdk", "optional": false, "notes": "Eclipse Temurin (OpenJDK) 8 çalışma ortamı; her zaman güncel sürüm indirilir. Güncel ArkSigner kendi çalışma ortamını içerir, bu daha çok eski kurumsal sistemler için bir güvence." }
             ],
             "win64": [
-              { "key": "akis_driver", "name": "AKİS Kart Sürücüsü", "installerType": "page", "url": "https://kamusm.bilgem.tubitak.gov.tr/islemler/surucu_yukleme_servisi/", "optional": false, "notes": "Sayfa kart okuyucu modelinize göre sürücü seçtiriyor; otomatik indirme yapılamıyor." },
+              { "key": "akis_driver", "name": "AKİS Kart Sürücüsü", "installerType": "zip", "url": "https://akiskart.bilgem.tubitak.gov.tr/wp-content/uploads/sites/33/2022/10/AKIS-Yonetici-x64-2.7.zip", "optional": false, "notes": "TÜBİTAK BİLGEM'in resmi AKİS sürücü paketi." },
               { "key": "arksigner", "name": "ArkSigner (MSI)", "installerType": "msi", "url": "https://downloadark.com/ArkSigner-Installer-MSI-v2.2.16.18.msi", "silentArgs": "/quiet /norestart", "optional": false },
-              { "key": "java", "name": "Java", "installerType": "page", "url": "https://www.java.com/tr/download/", "optional": false, "notes": "Güncel ArkSigner kendi çalışma ortamını içerir; eski kurumsal sistemlerde hâlâ ayrı Java istenebilir." }
+              { "key": "java", "name": "Java", "installerType": "jre-zip", "url": "https://api.adoptium.net/v3/binary/latest/8/ga/windows/x64/jre/hotspot/normal/eclipse?project=jdk", "optional": false, "notes": "Eclipse Temurin (OpenJDK) 8 çalışma ortamı; her zaman güncel sürüm indirilir. Güncel ArkSigner kendi çalışma ortamını içerir, bu daha çok eski kurumsal sistemler için bir güvence." }
             ],
             "mac_intel": [
               { "key": "ccid_driver", "name": "Kart Okuyucu Sürücüsü (CCID)", "installerType": "dmg", "url": "https://downloadark.com/ccid-installer.dmg", "optional": true, "notes": "Çoğu Mac'te kart okuyucu sürücüsü işletim sistemine gömülüdür; sorun olursa kurun." },
@@ -83,13 +83,13 @@
               { "key": "etugra_app", "name": "E-Tuğra Uygulaması", "installerType": "exe", "url": "https://e-tugra.com.tr/Portals/6/downloads/Etugram.exe", "optional": false },
               { "key": "akis_driver", "name": "AKİS Yazılımı (32-bit)", "installerType": "zip", "url": "https://akiskart.bilgem.tubitak.gov.tr/wp-content/uploads/sites/33/2022/10/AKIS-Yonetici-x86-2.7.zip", "optional": true, "notes": "Kartınız AKİS çipli ise gereklidir. Hangi çip olduğunu bilmiyorsanız bu ve SafeSign Yazılımı'nın ikisini de kurmak güvenlidir." },
               { "key": "safesign_driver", "name": "SafeSign Yazılımı (32-bit)", "installerType": "exe", "url": "https://e-tugra.com.tr/Portals/6/downloads/safesign32.exe", "optional": true, "notes": "Kartınız SafeSign (Gemalto) çipli ise gereklidir. Hangi çip olduğunu bilmiyorsanız bu ve AKİS Yazılımı'nın ikisini de kurmak güvenlidir." },
-              { "key": "java", "name": "Java", "installerType": "page", "url": "https://www.java.com/tr/download/", "optional": false, "notes": "GİB (vergi dairesi) işlemlerinde 32-bit Java istenebilir." }
+              { "key": "java", "name": "Java", "installerType": "jre-zip", "url": "https://api.adoptium.net/v3/binary/latest/8/ga/windows/x32/jre/hotspot/normal/eclipse?project=jdk", "optional": false, "notes": "GİB (vergi dairesi) işlemlerinde 32-bit Java istenebilir. Eclipse Temurin (OpenJDK) 8, her zaman güncel sürüm." }
             ],
             "win64": [
               { "key": "etugra_app", "name": "E-Tuğra Uygulaması", "installerType": "exe", "url": "https://e-tugra.com.tr/Portals/6/downloads/Etugram.exe", "optional": false },
               { "key": "akis_driver", "name": "AKİS Yazılımı (64-bit)", "installerType": "zip", "url": "https://akiskart.bilgem.tubitak.gov.tr/wp-content/uploads/sites/33/2022/10/AKIS-Yonetici-x64-2.7.zip", "optional": true, "notes": "Kartınız AKİS çipli ise gereklidir. Hangi çip olduğunu bilmiyorsanız bu ve SafeSign Yazılımı'nın ikisini de kurmak güvenlidir." },
               { "key": "safesign_driver", "name": "SafeSign Yazılımı (64-bit)", "installerType": "exe", "url": "https://e-tugra.com.tr/Portals/6/downloads/safesign64.exe", "optional": true, "notes": "Kartınız SafeSign (Gemalto) çipli ise gereklidir. Hangi çip olduğunu bilmiyorsanız bu ve AKİS Yazılımı'nın ikisini de kurmak güvenlidir." },
-              { "key": "java", "name": "Java", "installerType": "page", "url": "https://www.java.com/tr/download/", "optional": false, "notes": "Bazı GİB işlemleri 32-bit Java isteyebilir; gerekirse 32-bit sürümü ayrıca kurun." }
+              { "key": "java", "name": "Java", "installerType": "jre-zip", "url": "https://api.adoptium.net/v3/binary/latest/8/ga/windows/x64/jre/hotspot/normal/eclipse?project=jdk", "optional": false, "notes": "Bazı GİB işlemleri 32-bit Java isteyebilir; gerekirse 32-bit sürümü ayrıca kurun. Eclipse Temurin (OpenJDK) 8, her zaman güncel sürüm." }
             ],
             "mac_intel": [
               { "key": "etugra_mac", "name": "macOS E-İmza Kurulum Rehberi", "installerType": "page", "url": "https://helpdesk.e-tugra.com.tr/118864-MacOS-E-%C4%B0mza-Kurulumu", "optional": false, "notes": "Adım adım kurulum rehberi sayfası açılacak." }
