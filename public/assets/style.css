@@ -92,7 +92,7 @@ html, body {
   border-radius: 9px;
   font-size: 0.82rem;
   font-weight: 500;
-  color: var(--muted);
+  color: #3a4351;
   cursor: not-allowed;
   transition: background 0.15s, color 0.15s;
   display: flex;
@@ -101,13 +101,14 @@ html, body {
   gap: 0.4rem;
 }
 
-.step-icon { display: inline-flex; width: 16px; height: 16px; flex: 0 0 auto; }
+.step-icon { display: inline-flex; width: 13px; height: 13px; flex: 0 0 auto; }
 .step-icon svg { width: 100%; height: 100%; }
 
 .stepper li.reachable { cursor: pointer; }
 .stepper li.reachable:not(.active):hover { background: var(--bg); color: var(--fg); }
 
 .stepper li.done { color: var(--fg); }
+.stepper li:not(.reachable):not(.active) { color: #6b7684; }
 
 .stepper li.active {
   background: var(--primary);
