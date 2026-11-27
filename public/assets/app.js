@@ -7,7 +7,8 @@
     java: '<svg viewBox="0 0 24 24"><rect x="5" y="9" width="11" height="9" rx="1" fill="#5382a1"/><rect x="16" y="11" width="3" height="5" fill="#5382a1"/><rect x="3" y="19" width="15" height="1.5" fill="#5382a1"/><polygon points="8,7 9,7 8,3 7,3.5" fill="#5382a1"/><polygon points="12,7 13,7 12,3 11,3.5" fill="#5382a1"/></svg>',
     driver: '<svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1" fill="#65707d"/><rect x="3" y="9" width="3" height="2" fill="#65707d"/><rect x="3" y="13" width="3" height="2" fill="#65707d"/><rect x="18" y="9" width="3" height="2" fill="#65707d"/><rect x="18" y="13" width="3" height="2" fill="#65707d"/><rect x="9" y="3" width="2" height="3" fill="#65707d"/><rect x="13" y="3" width="2" height="3" fill="#65707d"/><rect x="9" y="18" width="2" height="3" fill="#65707d"/><rect x="13" y="18" width="2" height="3" fill="#65707d"/></svg>',
     signer: '<svg viewBox="0 0 24 24"><polygon points="15,3 21,9 9,21 3,21 3,15" fill="#65707d"/><polygon points="3,21 6,21 3,18" fill="#9aa3ad"/></svg>',
-    page: '<svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="1.5" fill="#c98a2e"/><rect x="3.2" y="8.5" width="17.6" height="10.3" fill="#fff6ea"/><circle cx="5" cy="6.2" r="0.9" fill="#fff6ea"/><circle cx="7.6" cy="6.2" r="0.9" fill="#fff6ea"/><circle cx="10.2" cy="6.2" r="0.9" fill="#fff6ea"/></svg>'
+    page: '<svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="1.5" fill="#c98a2e"/><rect x="3.2" y="8.5" width="17.6" height="10.3" fill="#fff6ea"/><circle cx="5" cy="6.2" r="0.9" fill="#fff6ea"/><circle cx="7.6" cy="6.2" r="0.9" fill="#fff6ea"/><circle cx="10.2" cy="6.2" r="0.9" fill="#fff6ea"/></svg>',
+    info: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#8a94a6"/><rect x="10.8" y="10" width="2.4" height="7" rx="1" fill="#ffffff"/><circle cx="12" cy="7" r="1.5" fill="#ffffff"/></svg>'
   };
 
   function componentIcon(comp) {
@@ -198,10 +199,23 @@
       components.map(function (comp) {
         var tag = comp.optional ? '<span class="tag tag-optional">opsiyonel</span>' : "";
         var manual = comp.installerType === "page" ? '<span class="tag tag-manual">tarayıcıda açılır</span>' : "";
-        var note = comp.notes ? '<p class="preview-note">' + comp.notes + "</p>" : "";
+        var info = comp.notes
+          ? '<span class="info-wrap"><button type="button" class="info-btn" aria-label="Bilgi">' + ICONS.info +
+            '</button><span class="info-tooltip">' + comp.notes + "</span></span>"
+          : "";
         return '<li><span class="preview-icon">' + componentIcon(comp) + '</span><span class="preview-body">' +
-          "<span class=\"preview-name\">" + comp.name + "</span> " + tag + manual + note + "</span></li>";
+          "<span class=\"preview-name\">" + comp.name + "</span> " + tag + manual + info + "</span></li>";
       }).join("") + "</ul>";
+
+    el.preview.querySelectorAll(".info-btn").forEach(function (btn) {
+      btn.addEventListener("click", function (ev) {
+        ev.stopPropagation();
+        var wrap = btn.closest(".info-wrap");
+        var wasOpen = wrap.classList.contains("open");
+        el.preview.querySelectorAll(".info-wrap.open").forEach(function (w) { w.classList.remove("open"); });
+        if (!wasOpen) { wrap.classList.add("open"); }
+      });
+    });
 
     var def = platformDef(state.platformId);
     var isWindows = def && def.group === "windows";
@@ -230,6 +244,11 @@
   document.getElementById("copy-cmd-macos").addEventListener("click", function () {
     var url = location.origin + buildUrl("raw");
     copyToClipboard("curl -fsSL '" + url + "' | bash");
+  });
+
+  document.addEventListener("click", function (ev) {
+    if (ev.target.closest(".info-wrap")) { return; }
+    document.querySelectorAll(".info-wrap.open").forEach(function (w) { w.classList.remove("open"); });
   });
 
   fetch("/api/manifest.php")
