@@ -513,3 +513,46 @@ html, body {
   overflow-y: auto;
   user-select: all;
 }
+
+/* --- Destek kodu --- */
+
+.code-box {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin-bottom: 0.7rem;
+  padding: 0.5rem 0.8rem;
+  background: #f0f5ff;
+  border-radius: 10px;
+  font-size: 0.82rem;
+}
+.code-box[hidden] { display: none; }
+.code-box strong { font-size: 0.95rem; letter-spacing: 0.08em; font-family: ui-monospace, Menlo, Consolas, monospace; }
+.code-copy {
+  border: none;
+  background: none;
+  color: var(--primary);
+  font-size: 0.78rem;
+  cursor: pointer;
+  text-decoration: underline;
+  padding: 0;
+}
+
+.modal-input {
+  width: 100%;
+  margin: 0 0 0.7rem;
+  padding: 0.65rem 0.8rem;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  font-size: 1.1rem;
+  letter-spacing: 0.12em;
+  text-align: center;
+  text-transform: uppercase;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+}
+.modal-input[hidden] { display: none; }
+.modal-error { color: #b91c1c !important; margin: 0 0 0.7rem !important; }
+.modal-error[hidden] { display: none; }
+.site-footer .privacy { display: block; font-size: 0.7rem; opacity: 0.85; }

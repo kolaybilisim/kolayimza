@@ -7,79 +7,14 @@ declare(strict_types=1);
  * doğrulamasından geçer; serbest metin asla üretilen betiğe gömülmez.
  */
 
+require __DIR__ . '/lib/manifest.php';
+require __DIR__ . '/lib/store.php';
+
 const BASE_URL = 'https://eimza.kolaybilisim.com';
-const MANIFEST_PATH = __DIR__ . '/data/providers.json';
 const TEMPLATES_DIR = __DIR__ . '/templates';
 
 const WINDOWS_PLATFORMS = ['win32', 'win64'];
 const MACOS_PLATFORMS = ['mac_intel', 'mac_arm'];
-
-function fail(int $code, string $message): void
-{
-    http_response_code($code);
-    header('Content-Type: text/plain; charset=utf-8');
-    echo $message . "\n";
-    exit;
-}
-
-function load_manifest(): array
-{
-    $raw = @file_get_contents(MANIFEST_PATH);
-    if ($raw === false) {
-        fail(500, 'Manifest okunamadı.');
-    }
-    $data = json_decode($raw, true);
-    if (!is_array($data)) {
-        fail(500, 'Manifest ayrıştırılamadı.');
-    }
-    return apply_live_urls($data);
-}
-
-/** scripts/update-live-urls.sh'ın yazdığı güncel ArkSigner linklerini bindirir. */
-function apply_live_urls(array $manifest): array
-{
-    $raw = @file_get_contents(__DIR__ . '/data/live-urls.json');
-    $live = $raw !== false ? json_decode($raw, true) : null;
-    $ark = is_array($live) ? ($live['arksigner'] ?? null) : null;
-    if (!is_array($ark)) {
-        return $manifest;
-    }
-    foreach ($manifest['providers'] ?? [] as $pi => $provider) {
-        foreach ($provider['cards'] ?? [] as $ci => $card) {
-            foreach ($card['components'] ?? [] as $plat => $list) {
-                foreach ($list as $ki => $c) {
-                    $type = $c['installerType'] ?? '';
-                    if (($c['key'] ?? '') === 'arksigner' && isset($ark[$type])
-                        && preg_match('#^https://downloadark\.com/[A-Za-z0-9._-]+$#', (string) $ark[$type])) {
-                        $manifest['providers'][$pi]['cards'][$ci]['components'][$plat][$ki]['url'] = $ark[$type];
-                    }
-                }
-            }
-        }
-    }
-    return $manifest;
-}
-
-/** @return array{provider: array, card: array, components: array} */
-function resolve_selection(array $manifest, string $providerId, string $cardId, string $platform): array
-{
-    foreach ($manifest['providers'] ?? [] as $provider) {
-        if (($provider['id'] ?? null) !== $providerId) {
-            continue;
-        }
-        foreach ($provider['cards'] ?? [] as $card) {
-            if (($card['id'] ?? null) !== $cardId) {
-                continue;
-            }
-            $components = $card['components'][$platform] ?? null;
-            if ($components === null) {
-                fail(400, 'Bu kart/platform kombinasyonu desteklenmiyor.');
-            }
-            return ['provider' => $provider, 'card' => $card, 'components' => $components];
-        }
-    }
-    fail(400, 'Geçersiz sağlayıcı/kart seçimi.');
-}
 
 function render_template(string $name): string
 {
@@ -178,18 +113,44 @@ if (count($components) === 0) {
     fail(400, 'Bu kombinasyon için henüz tanımlı bileşen yok.');
 }
 
+// Destek kodu (isteğe bağlı): yalnızca kayıtlı ve aynı seçime ait kod kabul edilir.
+$supportCode = '';
+$codeParam = normalize_code((string) ($_GET['kod'] ?? ''));
+if ($codeParam !== null) {
+    try {
+        $row = find_session($codeParam);
+        if ($row && $row['platform'] === $platform && $row['provider'] === $providerId && $row['card'] === $cardId) {
+            $supportCode = $codeParam;
+            if ($format !== 'raw') {
+                log_event($supportCode, 'download', null, 'info', $format);
+            }
+        }
+    } catch (Throwable $e) {
+        $supportCode = ''; // kayıt servisi çalışmasa bile betik üretilir
+    }
+}
+
+$rawQuery = ['provider' => $providerId, 'card' => $cardId, 'platform' => $platform, 'format' => 'raw'];
+if ($supportCode !== '') {
+    $rawQuery['kod'] = $supportCode;
+}
+$rawUrl = BASE_URL . '/generate.php?' . http_build_query($rawQuery);
+
+function fill_common(string $tpl, string $code, string $rawUrl): string
+{
+    return str_replace(
+        ['{{KOD}}', '{{KOD_GOSTER}}', '{{REPORT_URL}}', '{{SELF_URL}}'],
+        [$code, $code !== '' ? format_code($code) : '', BASE_URL . '/api/report.php', $rawUrl],
+        $tpl
+    );
+}
+
 $generatedAt = date('Y-m-d H:i');
 $providerName = (string) $selection['provider']['name'];
 $cardName = (string) $selection['card']['name'];
 
 if ($isWindows) {
     if ($format === 'bat') {
-        $rawUrl = BASE_URL . '/generate.php?' . http_build_query([
-            'provider' => $providerId,
-            'card' => $cardId,
-            'platform' => $platform,
-            'format' => 'raw',
-        ]);
         $output = str_replace('{{RAW_URL}}', $rawUrl, render_template('windows.bat.tpl'));
         $downloadName = "eimza-kurulum-{$providerId}-{$cardId}.bat";
         $contentType = 'application/bat';
@@ -198,7 +159,7 @@ if ($isWindows) {
         $tpl = str_replace('{{PROVIDER_NAME}}', $providerName, $tpl);
         $tpl = str_replace('{{CARD_NAME}}', $cardName, $tpl);
         $tpl = str_replace('{{GENERATED_AT}}', $generatedAt, $tpl);
-        $output = str_replace('{{COMPONENTS}}', build_components_ps1($components), $tpl);
+        $output = str_replace('{{COMPONENTS}}', build_components_ps1($components), fill_common($tpl, $supportCode, $rawUrl));
         $downloadName = "eimza-kurulum-{$providerId}-{$cardId}.ps1";
         $contentType = $format === 'raw' ? 'text/plain' : 'application/octet-stream';
     }
@@ -207,7 +168,7 @@ if ($isWindows) {
     $tpl = str_replace('{{PROVIDER_NAME}}', $providerName, $tpl);
     $tpl = str_replace('{{CARD_NAME}}', $cardName, $tpl);
     $tpl = str_replace('{{GENERATED_AT}}', $generatedAt, $tpl);
-    $output = str_replace('{{COMPONENTS}}', build_components_sh($components), $tpl);
+    $output = str_replace('{{COMPONENTS}}', build_components_sh($components), fill_common($tpl, $supportCode, $rawUrl));
     $downloadName = "eimza-kurulum-{$providerId}-{$cardId}.sh";
     $contentType = $format === 'raw' ? 'text/plain' : 'application/octet-stream';
 }

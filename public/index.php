@@ -36,6 +36,7 @@
           <div class="pill-grid pill-grid-lg" data-group="macos"></div>
         </div>
         <button class="link-btn" id="toggle-help" type="button">Hangisini seçeceğimi bilmiyorum</button>
+        <button class="link-btn" id="have-code" type="button">Destek kodum var</button>
         <div class="help-box" id="platform-help" hidden>
           <p><strong>Windows:</strong> Başlat → Ayarlar → Sistem → Hakkında sayfasında
              "Sistem türü" yazısına bakın: "64 bit işletim sistemi" veya "32 bit işletim sistemi" yazar.
@@ -56,6 +57,10 @@
 
       <!-- SAYFA 3: Sonuç -->
       <section class="page" data-page="3">
+        <div class="code-box" id="code-box" hidden>
+          <span>Destek kodunuz: <strong id="code-value"></strong></span>
+          <button type="button" class="code-copy" id="code-copy">kopyala</button>
+        </div>
         <div id="components-preview"></div>
 
         <div class="actions" id="os-windows-actions" hidden>
@@ -87,6 +92,7 @@
 
   <footer class="site-footer">
       <a href="https://kolaybilisim.com">kolaybilisim.com</a> · © 2026 Kolay Bilişim
+      <span class="privacy">· Destek için seçimleriniz ve kurulum sonucu 90 gün saklanır; kişisel veri tutulmaz.</span>
   </footer>
 </div>
 
@@ -95,6 +101,8 @@
     <div class="modal-icon" id="modal-icon"></div>
     <h2 id="modal-title"></h2>
     <p id="modal-text"></p>
+    <input type="text" class="modal-input" id="modal-input" maxlength="12" autocomplete="off" placeholder="XXXX-XXXX" hidden>
+    <p class="modal-error" id="modal-error" hidden></p>
     <pre class="modal-code" id="modal-code" hidden></pre>
     <button type="button" class="btn btn-primary btn-block" id="modal-ok">Tamam</button>
   </div>

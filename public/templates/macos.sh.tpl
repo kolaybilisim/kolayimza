@@ -7,10 +7,24 @@
 
 set -u
 HATA_SAYISI=0
+SON_HATA=""
 GECICI=$(mktemp -d)
+KOD='{{KOD}}'
+KOD_GOSTER='{{KOD_GOSTER}}'
+RAPOR_URL='{{REPORT_URL}}'
+OS_BILGI="macOS $(sw_vers -productVersion 2>/dev/null) $(uname -m)"
+
+# Kurulum sonucunu destek koduna bağlı olarak bildirir; hata verse bile betiği etkilemez.
+bildir() {
+    [ -z "$KOD" ] && return 0
+    curl -fsS -m 5 -o /dev/null \
+        --data-urlencode "kod=$KOD" --data-urlencode "type=$1" --data-urlencode "key=$2" \
+        --data-urlencode "status=$3" --data-urlencode "detail=$4" --data-urlencode "os=$OS_BILGI" \
+        "$RAPOR_URL" >/dev/null 2>&1 || true
+}
 
 baslik() { echo ""; echo "== $1 =="; }
-hata() { echo "HATA: $1"; HATA_SAYISI=$((HATA_SAYISI+1)); }
+hata() { echo "HATA: $1"; HATA_SAYISI=$((HATA_SAYISI+1)); SON_HATA="$1"; }
 
 kur_pkg() {
     local pkg="$1" ad="$2"
@@ -20,6 +34,15 @@ kur_pkg() {
 }
 
 kur_bilesen() {
+    local once=$HATA_SAYISI anahtar="${3%.*}" durum="ok"
+    SON_HATA=""
+    kur_bilesen_ic "$@"
+    if [ "$4" == "page" ]; then durum="manual"
+    elif [ "$HATA_SAYISI" -gt "$once" ]; then durum="fail"; fi
+    bildir component "$anahtar" "$durum" "$SON_HATA"
+}
+
+kur_bilesen_ic() {
     local ad="$1" url="$2" dosya_adi="$3" tip="$4"
     baslik "$ad"
 
@@ -88,7 +111,12 @@ kur_bilesen() {
     esac
 }
 
+[ -n "$KOD_GOSTER" ] && echo "Destek kodunuz: $KOD_GOSTER"
+bildir start "" info ""
+
 {{COMPONENTS}}
+
+if [ "$HATA_SAYISI" -eq 0 ]; then bildir finish "" ok "hata sayisi: 0"; else bildir finish "" fail "hata sayisi: $HATA_SAYISI"; fi
 
 echo ""
 if [ "$HATA_SAYISI" -eq 0 ]; then
@@ -96,4 +124,5 @@ if [ "$HATA_SAYISI" -eq 0 ]; then
 else
     echo "Kurulum $HATA_SAYISI hata ile tamamlandı. Yukarıdaki manuel indirme linklerini kontrol edin."
 fi
+[ -n "$KOD_GOSTER" ] && echo "Destek kodunuz: $KOD_GOSTER (destek isterken bu kodu söyleyin)"
 echo "Destek: https://eimza.kolaybilisim.com"

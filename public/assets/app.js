@@ -40,7 +40,8 @@
     cardId: null,
     platformId: null,
     detected: detectPlatform(),
-    page: 1
+    page: 1,
+    codes: {}
   };
 
   var el = {
@@ -100,22 +101,39 @@
   // --- Modal ---
 
   var modal = document.getElementById("modal");
-  function showModal(title, text, code, warn) {
+  var modalSubmit = null;
+  var modalInput = document.getElementById("modal-input");
+  var modalError = document.getElementById("modal-error");
+
+  function showModal(title, text, code, warn, submit) {
+    modalSubmit = submit || null;
     document.getElementById("modal-title").textContent = title;
     document.getElementById("modal-text").textContent = text;
     var c = document.getElementById("modal-code");
     c.hidden = !code;
     c.textContent = code || "";
+    modalInput.hidden = !submit;
+    modalInput.value = "";
+    modalError.hidden = true;
     var ic = document.getElementById("modal-icon");
     ic.className = "modal-icon" + (warn ? " warn" : "");
     ic.innerHTML = warn
       ? '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 1 21h22L12 2zm1 15h-2v-2h2v2zm0-4h-2V9h2v4z"/></svg>'
       : '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-2 15-5-5 1.4-1.4L10 14.2l7.6-7.6L19 8l-9 9z"/></svg>';
+    document.getElementById("modal-ok").textContent = submit ? "Devam" : "Tamam";
     modal.hidden = false;
-    document.getElementById("modal-ok").focus();
+    (submit ? modalInput : document.getElementById("modal-ok")).focus();
   }
-  function closeModal() { modal.hidden = true; }
-  document.getElementById("modal-ok").addEventListener("click", closeModal);
+  function closeModal() { modal.hidden = true; modalSubmit = null; }
+  function submitModal() {
+    if (!modalSubmit) { closeModal(); return; }
+    var fn = modalSubmit;
+    fn(modalInput.value, function (msg) {
+      if (msg) { modalError.textContent = msg; modalError.hidden = false; } else { closeModal(); }
+    });
+  }
+  document.getElementById("modal-ok").addEventListener("click", submitModal);
+  modalInput.addEventListener("keydown", function (ev) { if (ev.key === "Enter") { submitModal(); } });
   modal.addEventListener("click", function (ev) { if (ev.target === modal) { closeModal(); } });
   document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") { closeModal(); } });
 
@@ -228,6 +246,10 @@
 
   // --- Sayfa 3: sonuç ---
 
+  function selectionKey() {
+    return [state.platformId, state.providerId, state.cardId].join("|");
+  }
+
   function buildUrl(format) {
     var params = new URLSearchParams({
       provider: state.providerId,
@@ -235,8 +257,54 @@
       platform: state.platformId,
       format: format
     });
+    var code = state.codes[selectionKey()];
+    if (code) { params.set("kod", code.code); }
     return "/generate.php?" + params.toString();
   }
+
+  // Seçim için destek kodu ister (başarısız olursa kodsuz devam edilir).
+  function ensureCode() {
+    var key = selectionKey();
+    if (state.codes[key] || !state.providerId || !state.cardId) { return; }
+    fetch("/api/session.php", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ platform: state.platformId, provider: state.providerId, card: state.cardId })
+    })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (d && d.code) {
+          state.codes[key] = { code: d.code, display: d.display };
+          if (key === selectionKey()) { refreshLinks(); }
+        }
+      })
+      .catch(function () {});
+  }
+
+  function refreshLinks() {
+    var box = document.getElementById("code-box");
+    var code = state.codes[selectionKey()];
+    box.hidden = !code;
+    if (code) { document.getElementById("code-value").textContent = code.display; }
+    var def = platformDef(state.platformId);
+    if (!def) { return; }
+    if (def.group === "windows") {
+      document.getElementById("dl-bat").href = buildUrl("bat");
+    } else {
+      document.getElementById("dl-sh").href = buildUrl("sh");
+    }
+  }
+
+  document.getElementById("code-copy").addEventListener("click", function () {
+    var code = state.codes[selectionKey()];
+    var btn = this;
+    if (code && navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code.display).then(function () {
+        btn.textContent = "kopyalandı";
+        setTimeout(function () { btn.textContent = "kopyala"; }, 1500);
+      });
+    }
+  });
 
   function renderResult() {
     var p = provider(state.providerId);
@@ -310,19 +378,51 @@
 
     if (isWindows) {
       var dlBat = document.getElementById("dl-bat");
-      dlBat.href = buildUrl("bat");
       dlBat.innerHTML = '<span class="btn-icon">' + ICONS.download + '</span>.bat indir <span class="btn-sub">(çift tıkla çalıştır)</span>';
-      document.getElementById("dl-ps1").href = buildUrl("ps1");
       var copyWin = document.getElementById("copy-cmd-windows");
       copyWin.innerHTML = '<span class="btn-icon">' + ICONS.copy + "</span>PowerShell komutu";
     } else {
       var dlSh = document.getElementById("dl-sh");
-      dlSh.href = buildUrl("sh");
       dlSh.innerHTML = '<span class="btn-icon">' + ICONS.download + "</span>.sh indir";
       var copyMac = document.getElementById("copy-cmd-macos");
       copyMac.innerHTML = '<span class="btn-icon">' + ICONS.copy + "</span>Terminal komutu";
     }
+    refreshLinks();
+    ensureCode();
   }
+
+  // Destek koduyla kayıtlı seçimi geri yükler. cb(hataMesaji|null)
+  function restoreByCode(input, cb) {
+    fetch("/api/session.php?kod=" + encodeURIComponent(input.trim()))
+      .then(function (r) {
+        if (r.status === 429) { throw new Error("Çok fazla deneme, lütfen biraz sonra tekrar deneyin."); }
+        if (!r.ok) { throw new Error("Bu kod bulunamadı. Lütfen kontrol edin."); }
+        return r.json();
+      })
+      .then(function (d) {
+        var p = provider(d.provider);
+        var c = card(p, d.card);
+        if (!platformDef(d.platform) || !p || !c) { throw new Error("Bu kodun seçimi artık desteklenmiyor."); }
+        state.platformId = d.platform;
+        state.providerId = d.provider;
+        state.cardId = d.card;
+        state.codes[selectionKey()] = { code: d.code, display: d.display };
+        var usable = p.cards.filter(function (x) {
+          return Array.isArray(x.components[d.platform]) && x.components[d.platform].length > 0;
+        });
+        if (usable.length > 1) { el.cardStep.hidden = false; renderCardPills(usable); } else { el.cardStep.hidden = true; }
+        renderPlatforms();
+        renderProviders();
+        renderResult();
+        goToPage(3);
+        cb(null);
+      })
+      .catch(function (err) { cb(err.message || "Kod doğrulanamadı."); });
+  }
+
+  document.getElementById("have-code").addEventListener("click", function () {
+    showModal("Destek kodum var", "Size verilen 8 haneli kodu girin; seçimleriniz aynen geri gelsin.", null, false, restoreByCode);
+  });
 
   function copyToClipboard(text, where) {
     function ok() {
@@ -365,6 +465,12 @@
       goToPage(1);
       el.status.hidden = true;
       el.wizard.hidden = false;
+      var deep = new URLSearchParams(location.search).get("kod");
+      if (deep) {
+        restoreByCode(deep, function (msg) {
+          if (msg) { showModal("Kod geçersiz", msg, null, true); }
+        });
+      }
     })
     .catch(function (err) {
       el.status.textContent = "Yüklenemedi, lütfen sayfayı yenileyin. (" + err.message + ")";

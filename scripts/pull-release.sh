@@ -19,6 +19,7 @@ git fetch --tags --quiet origin
 
 # ArkSigner güncel link kontrolü (başarısız olursa betiği durdurmaz)
 "$REPO_DIR/scripts/update-live-urls.sh" || true
+php "$REPO_DIR/scripts/cleanup.php" || true
 
 LATEST_TAG="$(git tag --list --sort=-v:refname | head -n1)"
 if [ -z "$LATEST_TAG" ]; then

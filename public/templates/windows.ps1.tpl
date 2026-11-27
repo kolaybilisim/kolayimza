@@ -9,6 +9,25 @@
 
 $ErrorActionPreference = "Stop"
 $script:HataSayisi = 0
+$script:SonHata = ""
+$script:Kod = '{{KOD}}'
+$script:KodGoster = '{{KOD_GOSTER}}'
+$script:RaporUrl = '{{REPORT_URL}}'
+$script:KendiUrl = '{{SELF_URL}}'
+$script:OsBilgi = ""
+try {
+    $isletim = Get-CimInstance Win32_OperatingSystem
+    $script:OsBilgi = ("{0} {1} {2} PS{3}" -f ($isletim.Caption -replace '^Microsoft ', ''), $isletim.Version, $env:PROCESSOR_ARCHITECTURE, $PSVersionTable.PSVersion)
+} catch { }
+
+# Kurulum sonucunu destek koduna bağlı olarak bildirir; hata verse bile betiği etkilemez.
+function Bildir($tur, $anahtar, $durum, $detay) {
+    if (-not $script:Kod) { return }
+    try {
+        $govde = @{ kod = $script:Kod; type = $tur; key = "$anahtar"; status = $durum; detail = "$detay"; os = $script:OsBilgi }
+        Invoke-RestMethod -Uri $script:RaporUrl -Method Post -Body $govde -TimeoutSec 5 | Out-Null
+    } catch { }
+}
 
 function Write-Baslik($metin) {
     Write-Host ""
@@ -18,6 +37,7 @@ function Write-Baslik($metin) {
 function Write-Hata($metin) {
     Write-Host "HATA: $metin" -ForegroundColor Red
     $script:HataSayisi++
+    $script:SonHata = "$metin"
 }
 
 # Yönetici kontrolü — gerekirse betiği yönetici olarak yeniden başlat
@@ -25,7 +45,12 @@ $kimlik = [Security.Principal.WindowsIdentity]::GetCurrent()
 $rol = New-Object Security.Principal.WindowsPrincipal($kimlik)
 if (-not $rol.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
     Write-Host "Bu betik yönetici yetkisi gerektiriyor, yeniden başlatılıyor..." -ForegroundColor Yellow
-    $argumanlar = "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`""
+    if ($PSCommandPath) {
+        $argumanlar = "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`""
+    } else {
+        # irm | iex ile çalıştırıldıysa dosya yolu yoktur; aynı adresten yeniden çalıştır
+        $argumanlar = "-NoProfile -ExecutionPolicy Bypass -Command `"irm '$($script:KendiUrl)' | iex`""
+    }
     Start-Process powershell -Verb RunAs -ArgumentList $argumanlar
     exit
 }
@@ -50,6 +75,24 @@ function Calistir-Kurulum {
 }
 
 function Kur-Bilesen {
+    param(
+        [string]$Ad,
+        [string]$Url,
+        [string]$DosyaAdi,
+        [string]$Tip,
+        [string]$SessizParametre,
+        [bool]$Zorunlu
+    )
+    $oncekiHata = $script:HataSayisi
+    $script:SonHata = ""
+    Kur-BilesenIc @PSBoundParameters
+    $anahtar = [System.IO.Path]::GetFileNameWithoutExtension($DosyaAdi)
+    if ($Tip -eq "page") { Bildir "component" $anahtar "manual" "" }
+    elseif ($script:HataSayisi -gt $oncekiHata) { Bildir "component" $anahtar "fail" $script:SonHata }
+    else { Bildir "component" $anahtar "ok" "" }
+}
+
+function Kur-BilesenIc {
     param(
         [string]$Ad,
         [string]$Url,
@@ -131,12 +174,22 @@ function Kur-Bilesen {
     }
 }
 
+if ($script:KodGoster) {
+    Write-Host "Destek kodunuz: $($script:KodGoster)" -ForegroundColor Cyan
+}
+Bildir "start" "" "info" ""
+
 {{COMPONENTS}}
+
+Bildir "finish" "" $(if ($script:HataSayisi -eq 0) { "ok" } else { "fail" }) "hata sayisi: $($script:HataSayisi)"
 
 Write-Host ""
 if ($script:HataSayisi -eq 0) {
     Write-Host "Kurulum tamamlandı. Tarayıcınızı yeniden başlatıp e-imza ile giriş yapmayı deneyebilirsiniz." -ForegroundColor Green
 } else {
     Write-Host "Kurulum $($script:HataSayisi) hata ile tamamlandı. Yukarıdaki manuel indirme linklerini kontrol edin." -ForegroundColor Yellow
+}
+if ($script:KodGoster) {
+    Write-Host "Destek kodunuz: $($script:KodGoster) (destek isterken bu kodu söyleyin)"
 }
 Write-Host "Destek: https://eimza.kolaybilisim.com"
