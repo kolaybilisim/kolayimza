@@ -17,6 +17,9 @@ cd "$REPO_DIR"
 
 git fetch --tags --quiet origin
 
+# ArkSigner güncel link kontrolü (başarısız olursa betiği durdurmaz)
+"$REPO_DIR/scripts/update-live-urls.sh" || true
+
 LATEST_TAG="$(git tag --list --sort=-v:refname | head -n1)"
 if [ -z "$LATEST_TAG" ]; then
     echo "Henüz hiç release tag'i yok."

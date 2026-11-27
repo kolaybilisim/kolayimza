@@ -16,6 +16,7 @@ rsync -a --delete \
     --exclude 'stats' \
     --exclude 'favicon.ico' \
     --exclude 'robots.txt' \
+    --exclude 'data/live-urls.json' \
     "$REPO_DIR/public/" "$WEB_ROOT/"
 
 echo "Dağıtım tamamlandı: $(date '+%Y-%m-%d %H:%M:%S')"

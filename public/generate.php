@@ -32,7 +32,32 @@ function load_manifest(): array
     if (!is_array($data)) {
         fail(500, 'Manifest ayrıştırılamadı.');
     }
-    return $data;
+    return apply_live_urls($data);
+}
+
+/** scripts/update-live-urls.sh'ın yazdığı güncel ArkSigner linklerini bindirir. */
+function apply_live_urls(array $manifest): array
+{
+    $raw = @file_get_contents(__DIR__ . '/data/live-urls.json');
+    $live = $raw !== false ? json_decode($raw, true) : null;
+    $ark = is_array($live) ? ($live['arksigner'] ?? null) : null;
+    if (!is_array($ark)) {
+        return $manifest;
+    }
+    foreach ($manifest['providers'] ?? [] as $pi => $provider) {
+        foreach ($provider['cards'] ?? [] as $ci => $card) {
+            foreach ($card['components'] ?? [] as $plat => $list) {
+                foreach ($list as $ki => $c) {
+                    $type = $c['installerType'] ?? '';
+                    if (($c['key'] ?? '') === 'arksigner' && isset($ark[$type])
+                        && preg_match('#^https://downloadark\.com/[A-Za-z0-9._-]+$#', (string) $ark[$type])) {
+                        $manifest['providers'][$pi]['cards'][$ci]['components'][$plat][$ki]['url'] = $ark[$type];
+                    }
+                }
+            }
+        }
+    }
+    return $manifest;
 }
 
 /** @return array{provider: array, card: array, components: array} */
