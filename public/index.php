@@ -9,7 +9,7 @@
 <body>
 <div class="shell">
   <header class="hero">
-      <h1>e-İmza Kurulum Yardımcısı</h1>
+      <img class="hero-logo" src="/assets/kolaybilisim-logo.png" alt="Kolay Bilişim">
       <p>ÜTS, MBYS, Reçetem gibi Sağlık Bakanlığı sistemlerine e-imza ile giriş
          yapamıyor musunuz? 3 adımda gerekli her şeyi kuran bir betik hazırlayalım.</p>
   </header>
@@ -83,7 +83,7 @@
   </main>
 
   <footer class="site-footer">
-      <p>Kolay Bilişim — <a href="https://kolaybilisim.com">kolaybilisim.com</a></p>
+      <a href="https://kolaybilisim.com">kolaybilisim.com</a> · © 2026 Kolay Bilişim
   </footer>
 </div>
 

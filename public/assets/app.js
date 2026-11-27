@@ -1,17 +1,47 @@
 (function () {
   "use strict";
 
+  var ICONS = {
+    windows: '<svg viewBox="0 0 24 24" fill="#00adef"><rect x="2" y="2" width="9.3" height="9.3"/><rect x="12.7" y="2" width="9.3" height="9.3"/><rect x="2" y="12.7" width="9.3" height="9.3"/><rect x="12.7" y="12.7" width="9.3" height="9.3"/></svg>',
+    apple: '<svg viewBox="0 0 24 24" fill="#000000"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>',
+    java: '<svg viewBox="0 0 24 24"><rect x="5" y="9" width="11" height="9" rx="1" fill="#5382a1"/><rect x="16" y="11" width="3" height="5" fill="#5382a1"/><rect x="3" y="19" width="15" height="1.5" fill="#5382a1"/><polygon points="8,7 9,7 8,3 7,3.5" fill="#5382a1"/><polygon points="12,7 13,7 12,3 11,3.5" fill="#5382a1"/></svg>',
+    driver: '<svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1" fill="#65707d"/><rect x="3" y="9" width="3" height="2" fill="#65707d"/><rect x="3" y="13" width="3" height="2" fill="#65707d"/><rect x="18" y="9" width="3" height="2" fill="#65707d"/><rect x="18" y="13" width="3" height="2" fill="#65707d"/><rect x="9" y="3" width="2" height="3" fill="#65707d"/><rect x="13" y="3" width="2" height="3" fill="#65707d"/><rect x="9" y="18" width="2" height="3" fill="#65707d"/><rect x="13" y="18" width="2" height="3" fill="#65707d"/></svg>',
+    signer: '<svg viewBox="0 0 24 24"><polygon points="15,3 21,9 9,21 3,21 3,15" fill="#65707d"/><polygon points="3,21 6,21 3,18" fill="#9aa3ad"/></svg>',
+    page: '<svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="1.5" fill="#c98a2e"/><rect x="3.2" y="8.5" width="17.6" height="10.3" fill="#fff6ea"/><circle cx="5" cy="6.2" r="0.9" fill="#fff6ea"/><circle cx="7.6" cy="6.2" r="0.9" fill="#fff6ea"/><circle cx="10.2" cy="6.2" r="0.9" fill="#fff6ea"/></svg>'
+  };
+
+  function componentIcon(comp) {
+    if (comp.installerType === "page") return ICONS.page;
+    if (comp.key === "java") return ICONS.java;
+    if (/driver/.test(comp.key)) return ICONS.driver;
+    return ICONS.signer;
+  }
+
+  function detectPlatform() {
+    var ua = navigator.userAgent || "";
+    var platform = navigator.platform || "";
+    if (/Mac/i.test(platform) || /Macintosh/i.test(ua)) {
+      // Tarayıcıdan Intel/Apple Silicon ayrımı güvenilir yapılamıyor; 2026 itibariyle
+      // satılan Mac'lerin büyük çoğunluğu Apple Silicon olduğu için varsayılan budur.
+      return "mac_arm";
+    }
+    if (/Win/i.test(platform) || /Windows/i.test(ua)) {
+      return /WOW64|Win64|x64/i.test(ua) ? "win64" : "win32";
+    }
+    return null;
+  }
+
   var state = {
     manifest: null,
     providerId: null,
     cardId: null,
-    platformId: null
+    platformId: null,
+    detected: detectPlatform()
   };
 
   var el = {
     status: document.getElementById("status"),
     wizard: document.getElementById("wizard"),
-    stepper: document.getElementById("stepper"),
     providerGrid: document.getElementById("provider-grid"),
     cardStep: document.getElementById("card-step"),
     cardGrid: document.getElementById("card-grid"),
@@ -43,7 +73,6 @@
       li.classList.toggle("active", step === n);
       li.classList.toggle("done", step < n);
     });
-    window.scrollTo(0, 0);
   }
 
   document.querySelectorAll(".back-btn").forEach(function (btn) {
@@ -62,7 +91,8 @@
           var btn = document.createElement("button");
           btn.type = "button";
           btn.className = "pill pill-lg";
-          btn.textContent = pl.label;
+          btn.innerHTML = '<span class="pill-icon">' + ICONS[group === "windows" ? "windows" : "apple"] + "</span>" + pl.label +
+            (pl.id === state.detected ? '<span class="pill-badge">bu bilgisayar</span>' : "");
           if (pl.id === state.platformId) btn.classList.add("selected");
           btn.addEventListener("click", function () {
             state.platformId = pl.id;
@@ -169,7 +199,8 @@
         var tag = comp.optional ? '<span class="tag tag-optional">opsiyonel</span>' : "";
         var manual = comp.installerType === "page" ? '<span class="tag tag-manual">tarayıcıda açılır</span>' : "";
         var note = comp.notes ? '<p class="preview-note">' + comp.notes + "</p>" : "";
-        return "<li><span class=\"preview-name\">" + comp.name + "</span> " + tag + manual + note + "</li>";
+        return '<li><span class="preview-icon">' + componentIcon(comp) + '</span><span class="preview-body">' +
+          "<span class=\"preview-name\">" + comp.name + "</span> " + tag + manual + note + "</span></li>";
       }).join("") + "</ul>";
 
     var def = platformDef(state.platformId);
@@ -208,6 +239,7 @@
     })
     .then(function (data) {
       state.manifest = data;
+      if (state.detected) { state.platformId = state.detected; }
       renderPlatforms();
       el.status.hidden = true;
       el.wizard.hidden = false;
