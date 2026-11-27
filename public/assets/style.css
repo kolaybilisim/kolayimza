@@ -1,74 +1,265 @@
 :root {
   color-scheme: light;
-  --fg: #1a1a1a;
-  --muted: #666;
+  --fg: #16181d;
+  --muted: #65707d;
   --primary: #0b5fff;
-  --border: #ddd;
-  --bg: #fafafa;
+  --border: #e3e6ea;
+  --bg: #f4f6f8;
+  --surface: #ffffff;
+  --radius: 14px;
 }
 
 * { box-sizing: border-box; }
 
 body {
   margin: 0;
-  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-family: -apple-system, system-ui, "Segoe UI", sans-serif;
   color: var(--fg);
   background: var(--bg);
-  line-height: 1.5;
+  line-height: 1.55;
 }
 
-header, footer {
-  max-width: 640px;
+.shell {
+  max-width: 760px;
   margin: 0 auto;
-  padding: 1.5rem 1rem;
+  padding: 0 1rem;
 }
 
-header h1 { margin-bottom: 0.25rem; font-size: 1.5rem; }
-header p { color: var(--muted); }
+.hero {
+  padding: 2.5rem 0 1.5rem;
+  text-align: center;
+}
 
-main {
-  max-width: 640px;
+.hero h1 {
+  margin: 0 0 0.6rem;
+  font-size: 1.9rem;
+  letter-spacing: -0.02em;
+}
+
+.hero p {
+  color: var(--muted);
+  max-width: 560px;
   margin: 0 auto;
-  padding: 0 1rem 2rem;
-}
-
-#wizard {
-  background: #fff;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 1.25rem;
-}
-
-.step { margin-bottom: 1.25rem; }
-.step label { display: block; font-weight: 600; margin-bottom: 0.4rem; }
-
-select {
-  width: 100%;
-  padding: 0.5rem;
   font-size: 1rem;
-  border: 1px solid var(--border);
-  border-radius: 6px;
 }
 
-.step ul { margin: 0.4rem 0 0 1.1rem; color: var(--muted); }
+.status {
+  text-align: center;
+  color: var(--muted);
+  padding: 3rem 0;
+}
 
-.actions { display: flex; gap: 0.6rem; flex-wrap: wrap; }
+.step {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.5rem;
+  margin-bottom: 1.25rem;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.03);
+}
+
+.step h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 1.05rem;
+  margin: 0 0 1.1rem;
+}
+
+.step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 50%;
+  background: var(--primary);
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+/* --- Sağlayıcı kartları --- */
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.75rem;
+}
+
+.provider-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 1.1rem 0.8rem;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  background: #fff;
+  cursor: pointer;
+  text-align: center;
+  transition: border-color 0.15s, transform 0.1s, box-shadow 0.15s;
+  --accent: #0b5fff;
+}
+
+.provider-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 10px rgba(16, 24, 40, 0.06);
+}
+
+.provider-card.selected {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 6%, white);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, white);
+}
+
+.provider-card img {
+  height: 40px;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.provider-card-name {
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+
+.provider-card-desc {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+/* --- Pill seçimleri (kart / platform) --- */
+
+.pill-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.pill {
+  padding: 0.55rem 1.1rem;
+  border-radius: 999px;
+  border: 1.5px solid var(--border);
+  background: #fff;
+  cursor: pointer;
+  font-size: 0.9rem;
+  color: var(--fg);
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.pill:hover:not(:disabled) {
+  border-color: var(--primary);
+}
+
+.pill.selected {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: #fff;
+}
+
+.pill-disabled, .pill:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.platform-group { margin-bottom: 0.9rem; }
+.platform-group:last-of-type { margin-bottom: 0.6rem; }
+.platform-group-label {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  margin: 0 0 0.45rem;
+}
+
+.link-btn {
+  background: none;
+  border: none;
+  color: var(--primary);
+  font-size: 0.85rem;
+  cursor: pointer;
+  padding: 0;
+  text-decoration: underline;
+}
+
+.help-box {
+  margin-top: 0.8rem;
+  padding: 0.8rem 1rem;
+  background: #f0f5ff;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  color: var(--fg);
+}
+.help-box p { margin: 0.3rem 0; }
+
+/* --- Sonuç / önizleme --- */
+
+.preview-title {
+  font-weight: 600;
+  margin: 0 0 0.5rem;
+}
+
+.preview-list {
+  list-style: none;
+  margin: 0 0 1.2rem;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.preview-list li {
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.preview-name { font-weight: 600; }
+
+.tag {
+  display: inline-block;
+  font-size: 0.72rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  margin-left: 0.4rem;
+  vertical-align: middle;
+}
+.tag-optional { background: #eef1f4; color: var(--muted); }
+.tag-manual { background: #fff4e5; color: #9a5b00; }
+
+.preview-note {
+  margin: 0.4rem 0 0;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.actions { display: flex; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 1rem; }
 
 .btn {
   display: inline-block;
-  padding: 0.6rem 1rem;
-  border-radius: 6px;
-  border: 1px solid var(--primary);
+  padding: 0.65rem 1.1rem;
+  border-radius: 10px;
+  border: 1.5px solid var(--primary);
   color: var(--primary);
   text-decoration: none;
   background: #fff;
   cursor: pointer;
-  font-size: 0.95rem;
+  font-size: 0.92rem;
+  font-weight: 500;
 }
 
 .btn-primary { background: var(--primary); color: #fff; }
 .btn-ghost { background: transparent; border-color: var(--border); color: var(--fg); }
 
-.hint { color: var(--muted); font-size: 0.9rem; }
+.hint { color: var(--muted); font-size: 0.85rem; margin: 0; }
 
-footer { color: var(--muted); font-size: 0.9rem; }
+.site-footer {
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.85rem;
+  padding: 1.5rem 0 2.5rem;
+}
+.site-footer a { color: var(--primary); }

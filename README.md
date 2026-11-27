@@ -11,9 +11,9 @@ public/            -> web/ docroot'una rsync edilen her şey
   index.php         sihirbaz arayüzü
   generate.php      seçimlere göre betik üretir (ps1/bat/sh/raw)
   api/manifest.php  providers.json'u JSON olarak servis eder
-  assets/           css/js
+  assets/           css/js + logos/ (sağlayıcı logoları, yerel barındırılır)
   templates/        *.tpl betik şablonları (nginx tarafında doğrudan erişime kapalı)
-  data/providers.json  TEK kaynak: sağlayıcı × kart × OS × sürüm × resmi indirme URL'si
+  data/providers.json  TEK kaynak: sağlayıcı × kart × platform × resmi indirme URL'si
 scripts/
   deploy.sh         public/ içeriğini web/ köküne rsync eder
   pull-release.sh   GitHub'dan en son release tag'ini çeker, değiştiyse deploy.sh'i çalıştırır
@@ -23,12 +23,34 @@ scripts/
 `.json`/`.tpl` uzantılarına doğrudan erişim engellendiği için güvenlidir;
 sadece `generate.php` ve `api/manifest.php` üzerinden okunur.
 
+## Platformlar
+
+Gerçek dünyadaki ayrım Windows 7/8/10/11 sürümleri arasında değil, **32-bit/
+64-bit** arasında; macOS'ta ise **Intel/Apple Silicon** arasında (bkz.
+`manifest.platforms`). Her `cards[].components` nesnesi dört sabit platform
+anahtarı kullanır: `win32`, `win64`, `mac_intel`, `mac_arm`.
+
+## Bileşen `installerType` değerleri
+
+- `exe` / `msi` — doğrudan indirilip çalıştırılır; `silentArgs` varsa sessiz kurulur.
+- `zip` — indirilip açılır, içindeki `.exe`/`.msi` (Windows) veya `.pkg`/`.app`
+  (macOS) otomatik bulunup kurulur.
+- `dmg` (sadece macOS) — bağlanır (`hdiutil attach`), içindeki `.pkg`/`.app`
+  kurulur/`  /Applications`'a kopyalanır, sonra ayrılır.
+- `page` — sağlayıcının indirme sayfası **JavaScript ile dolduruluyorsa** veya
+  kart okuyucu modeline göre değişen çoklu seçenek varsa kullanılır; betik
+  otomatik indirme yapmaz, sayfayı tarayıcıda açar ve kullanıcıyı manuel
+  adıma yönlendirir.
+
 ## Yeni sağlayıcı/kart eklemek
 
-`public/data/providers.json` içine yeni bir `providers[].cards[]` girdisi
-eklemek yeterli — kod değişikliği gerekmez. Her bileşen için **resmi** indirme
-URL'si, sürüm, kurulum tipi (`exe`/`pkg`/`dmg`) ve varsa sessiz kurulum
-parametresi (`silentArgs`) belirtilir.
+`public/data/providers.json` içine yeni bir `providers[]` (logo için
+`public/assets/logos/<id>.png` eklenmeli) veya `cards[]` girdisi eklemek
+yeterli — kod değişikliği gerekmez. Her bileşen için **resmi** indirme URL'si,
+kurulum tipi ve varsa sessiz kurulum parametresi (`silentArgs`) belirtilir.
+Dinamik/JS-render edilen indirme sayfaları için `installerType: "page"`
+kullanılıp kullanıcı manuel adıma yönlendirilir — kırılgan/geçici asset ID'li
+URL'leri doğrudan bağlamaktan kaçınılır.
 
 ## Yayınlama akışı
 
@@ -44,7 +66,7 @@ checkout'u, tag'den bağımsız olarak yayınlar).
 
 ## Güvenlik notları
 
-- `generate.php` tüm girdileri (`provider`, `card`, `os`, `format`) manifestteki
+- `generate.php` tüm girdileri (`provider`, `card`, `platform`, `format`) manifestteki
   id'lere karşı whitelist ile doğrular; serbest metin asla üretilen betiğe
   gömülmez (komut enjeksiyonu riski yok).
 - Hiçbir kurulum dosyası (ArkSigner, AKİS sürücüsü vb.) bu sunucuda

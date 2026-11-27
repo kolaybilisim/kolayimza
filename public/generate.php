@@ -11,6 +11,9 @@ const BASE_URL = 'https://eimza.kolaybilisim.com';
 const MANIFEST_PATH = __DIR__ . '/data/providers.json';
 const TEMPLATES_DIR = __DIR__ . '/templates';
 
+const WINDOWS_PLATFORMS = ['win32', 'win64'];
+const MACOS_PLATFORMS = ['mac_intel', 'mac_arm'];
+
 function fail(int $code, string $message): void
 {
     http_response_code($code);
@@ -33,7 +36,7 @@ function load_manifest(): array
 }
 
 /** @return array{provider: array, card: array, components: array} */
-function resolve_selection(array $manifest, string $providerId, string $cardId, string $os): array
+function resolve_selection(array $manifest, string $providerId, string $cardId, string $platform): array
 {
     foreach ($manifest['providers'] ?? [] as $provider) {
         if (($provider['id'] ?? null) !== $providerId) {
@@ -43,9 +46,9 @@ function resolve_selection(array $manifest, string $providerId, string $cardId, 
             if (($card['id'] ?? null) !== $cardId) {
                 continue;
             }
-            $components = $card['components'][$os] ?? null;
+            $components = $card['components'][$platform] ?? null;
             if ($components === null) {
-                fail(400, 'Bu kart/işletim sistemi kombinasyonu desteklenmiyor.');
+                fail(400, 'Bu kart/platform kombinasyonu desteklenmiyor.');
             }
             return ['provider' => $provider, 'card' => $card, 'components' => $components];
         }
@@ -73,19 +76,26 @@ function escape_sh(string $value): string
     return "'" . str_replace("'", "'\\''", $value) . "'";
 }
 
+const PS1_INSTALLER_TYPES = ['exe', 'msi', 'zip', 'page'];
+const SH_INSTALLER_TYPES = ['pkg', 'dmg', 'zip', 'page'];
+
 function build_components_ps1(array $components): string
 {
     $blocks = [];
     foreach ($components as $c) {
+        $type = (string) ($c['installerType'] ?? 'exe');
+        if (!in_array($type, PS1_INSTALLER_TYPES, true)) {
+            $type = 'exe';
+        }
         $name = escape_ps1((string) $c['name']);
         $url = escape_ps1((string) $c['url']);
         $ext = pathinfo((string) $c['url'], PATHINFO_EXTENSION);
-        $ext = preg_match('/^[a-zA-Z0-9]{1,5}$/', $ext) ? $ext : (string) ($c['installerType'] ?? 'exe');
+        $ext = preg_match('/^[a-zA-Z0-9]{1,5}$/', $ext) ? $ext : $type;
         $fileName = escape_ps1(preg_replace('/[^a-zA-Z0-9_-]/', '', (string) $c['key']) . '.' . $ext);
         $silent = $c['silentArgs'] ?? null;
         $silentArg = $silent ? escape_ps1((string) $silent) : '$null';
         $required = empty($c['optional']) ? '$true' : '$false';
-        $blocks[] = "Kur-Bilesen -Ad {$name} -Url {$url} -DosyaAdi {$fileName} -SessizParametre {$silentArg} -Zorunlu {$required}";
+        $blocks[] = "Kur-Bilesen -Ad {$name} -Url {$url} -DosyaAdi {$fileName} -Tip " . escape_ps1($type) . " -SessizParametre {$silentArg} -Zorunlu {$required}";
     }
     return implode("\n", $blocks);
 }
@@ -94,13 +104,16 @@ function build_components_sh(array $components): string
 {
     $blocks = [];
     foreach ($components as $c) {
+        $type = (string) ($c['installerType'] ?? 'pkg');
+        if (!in_array($type, SH_INSTALLER_TYPES, true)) {
+            $type = 'pkg';
+        }
         $name = escape_sh((string) $c['name']);
         $url = escape_sh((string) $c['url']);
         $ext = pathinfo((string) $c['url'], PATHINFO_EXTENSION);
-        $ext = preg_match('/^[a-zA-Z0-9]{1,5}$/', $ext) ? $ext : (string) ($c['installerType'] ?? 'pkg');
+        $ext = preg_match('/^[a-zA-Z0-9]{1,5}$/', $ext) ? $ext : $type;
         $fileName = escape_sh(preg_replace('/[^a-zA-Z0-9_-]/', '', (string) $c['key']) . '.' . $ext);
-        $type = escape_sh((string) ($c['installerType'] ?? 'pkg'));
-        $blocks[] = "kur_bilesen {$name} {$url} {$fileName} {$type}";
+        $blocks[] = "kur_bilesen {$name} {$url} {$fileName} " . escape_sh($type);
     }
     return implode("\n", $blocks);
 }
@@ -109,19 +122,22 @@ function build_components_sh(array $components): string
 
 $providerId = (string) ($_GET['provider'] ?? '');
 $cardId = (string) ($_GET['card'] ?? '');
-$os = (string) ($_GET['os'] ?? '');
+$platform = (string) ($_GET['platform'] ?? '');
 $format = (string) ($_GET['format'] ?? 'raw');
 
-if (!in_array($os, ['windows', 'macos'], true)) {
-    fail(400, 'Geçersiz işletim sistemi.');
+$allPlatforms = array_merge(WINDOWS_PLATFORMS, MACOS_PLATFORMS);
+if (!in_array($platform, $allPlatforms, true)) {
+    fail(400, 'Geçersiz platform. Beklenen: ' . implode(', ', $allPlatforms));
 }
+$isWindows = in_array($platform, WINDOWS_PLATFORMS, true);
+
 if (!in_array($format, ['ps1', 'bat', 'sh', 'raw'], true)) {
     fail(400, 'Geçersiz format.');
 }
-if ($os === 'windows' && !in_array($format, ['ps1', 'bat', 'raw'], true)) {
+if ($isWindows && !in_array($format, ['ps1', 'bat', 'raw'], true)) {
     fail(400, 'Windows için format ps1, bat veya raw olmalı.');
 }
-if ($os === 'macos' && !in_array($format, ['sh', 'raw'], true)) {
+if (!$isWindows && !in_array($format, ['sh', 'raw'], true)) {
     fail(400, 'macOS için format sh veya raw olmalı.');
 }
 if (!preg_match('/^[a-z0-9_-]{1,40}$/', $providerId) || !preg_match('/^[a-z0-9_-]{1,40}$/', $cardId)) {
@@ -129,7 +145,7 @@ if (!preg_match('/^[a-z0-9_-]{1,40}$/', $providerId) || !preg_match('/^[a-z0-9_-
 }
 
 $manifest = load_manifest();
-$selection = resolve_selection($manifest, $providerId, $cardId, $os);
+$selection = resolve_selection($manifest, $providerId, $cardId, $platform);
 $components = $selection['components'];
 
 if (count($components) === 0) {
@@ -140,12 +156,12 @@ $generatedAt = date('Y-m-d H:i');
 $providerName = (string) $selection['provider']['name'];
 $cardName = (string) $selection['card']['name'];
 
-if ($os === 'windows') {
+if ($isWindows) {
     if ($format === 'bat') {
         $rawUrl = BASE_URL . '/generate.php?' . http_build_query([
             'provider' => $providerId,
             'card' => $cardId,
-            'os' => $os,
+            'platform' => $platform,
             'format' => 'raw',
         ]);
         $output = str_replace('{{RAW_URL}}', $rawUrl, render_template('windows.bat.tpl'));

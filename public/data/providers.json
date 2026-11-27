@@ -1,59 +1,66 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "updatedAt": "2026-11-27",
+  "platforms": [
+    { "id": "win32", "label": "Windows (32-bit)", "group": "windows" },
+    { "id": "win64", "label": "Windows (64-bit)", "group": "windows" },
+    { "id": "mac_intel", "label": "macOS (Intel)", "group": "macos" },
+    { "id": "mac_arm", "label": "macOS (Apple Silicon)", "group": "macos" }
+  ],
   "providers": [
     {
       "id": "kamusm",
-      "name": "TÜBİTAK Kamu SM",
-      "description": "Kamu Sertifikasyon Merkezi (e-Devlet, ÜTS, MBYS, Reçetem için en yaygın sağlayıcı)",
+      "name": "Kamu SM (TÜBİTAK)",
+      "logo": "/assets/logos/kamusm.png",
+      "color": "#c8102e",
+      "description": "Kamu Sertifikasyon Merkezi — e-Devlet, ÜTS, MBYS, Reçetem için en yaygın sağlayıcı",
       "cards": [
         {
           "id": "akis",
           "name": "AKİS Akıllı Kart",
           "components": {
-            "windows": [
-              {
-                "key": "akis",
-                "name": "AKİS Kart İzleme Aracı / Sürücüsü",
-                "version": "2.6.21",
-                "url": "https://www.kamusm.gov.tr/urunler/akilli-kart-okuyucu-ve-surucu-kurulumlari",
-                "installerType": "exe",
-                "silentArgs": null,
-                "optional": false,
-                "notes": "Kart okuyucu modeline göre doğru sürücü seçilmelidir; sayfadan manuel indirme gerekebilir."
-              },
-              {
-                "key": "arksigner",
-                "name": "ArkSigner E-İmza Uygulaması",
-                "version": "latest",
-                "url": "https://www.arksigner.com/indir",
-                "installerType": "exe",
-                "silentArgs": "/S",
-                "optional": false,
-                "notes": "Resmi indirme sayfası sürekli güncellendiği için doğrudan exe linki değil, indirme sayfası linki kullanılır."
-              },
-              {
-                "key": "java",
-                "name": "Java Runtime Environment",
-                "version": "8u (gerekirse)",
-                "url": "https://www.java.com/tr/download/",
-                "installerType": "exe",
-                "silentArgs": null,
-                "optional": true,
-                "notes": "ArkSigner kendi JRE'sini paketler; sadece eski imzalayıcılar için gerekebilir."
-              }
+            "win32": [
+              { "key": "akis_driver", "name": "AKİS Kart Sürücüsü", "installerType": "page", "url": "https://kamusm.bilgem.tubitak.gov.tr/islemler/surucu_yukleme_servisi/", "optional": false, "notes": "Sayfa kart okuyucu modelinize göre sürücü seçtiriyor; otomatik indirme yapılamıyor." },
+              { "key": "arksigner", "name": "ArkSigner (MSI)", "installerType": "msi", "url": "https://downloadark.com/ArkSigner-Installer-MSI-v2.2.16.18.msi", "silentArgs": "/quiet /norestart", "optional": false }
             ],
-            "macos": [
-              {
-                "key": "arksigner",
-                "name": "ArkSigner (macOS)",
-                "version": "latest",
-                "url": "https://www.arksigner.com/indir",
-                "installerType": "pkg",
-                "silentArgs": null,
-                "optional": false,
-                "notes": "AKİS kart sürücüsü macOS'ta genellikle CCID standardı ile işletim sistemine gömülüdür; ayrıca sürücü kurulumu gerekmeyebilir."
-              }
+            "win64": [
+              { "key": "akis_driver", "name": "AKİS Kart Sürücüsü", "installerType": "page", "url": "https://kamusm.bilgem.tubitak.gov.tr/islemler/surucu_yukleme_servisi/", "optional": false, "notes": "Sayfa kart okuyucu modelinize göre sürücü seçtiriyor; otomatik indirme yapılamıyor." },
+              { "key": "arksigner", "name": "ArkSigner (MSI)", "installerType": "msi", "url": "https://downloadark.com/ArkSigner-Installer-MSI-v2.2.16.18.msi", "silentArgs": "/quiet /norestart", "optional": false }
+            ],
+            "mac_intel": [
+              { "key": "ccid_driver", "name": "Kart Okuyucu Sürücüsü (CCID)", "installerType": "dmg", "url": "https://downloadark.com/ccid-installer.dmg", "optional": true, "notes": "Çoğu Mac'te kart okuyucu sürücüsü işletim sistemine gömülüdür; sorun olursa kurun." },
+              { "key": "arksigner", "name": "ArkSigner", "installerType": "dmg", "url": "https://downloadark.com/ArkSigner-Installer-v2.3.17.dmg", "optional": false }
+            ],
+            "mac_arm": [
+              { "key": "ccid_driver", "name": "Kart Okuyucu Sürücüsü (CCID)", "installerType": "dmg", "url": "https://downloadark.com/ccid-installer.dmg", "optional": true, "notes": "Çoğu Mac'te kart okuyucu sürücüsü işletim sistemine gömülüdür; sorun olursa kurun." },
+              { "key": "arksigner", "name": "ArkSigner", "installerType": "dmg", "url": "https://downloadark.com/ArkSigner-Installer-v2.3.17.dmg", "optional": false }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "turktrust",
+      "name": "TürkTrust",
+      "logo": "/assets/logos/turktrust.png",
+      "color": "#f5821f",
+      "description": "TürkTrust Bilgi İletişim ve Bilişim Güvenliği Hizmetleri",
+      "cards": [
+        {
+          "id": "palma",
+          "name": "Palma Akıllı Kart",
+          "components": {
+            "win32": [
+              { "key": "palma", "name": "Palma Kurulum Paketi (32-bit)", "installerType": "exe", "url": "https://dl.turktrust.com.tr/PALMA_2.9_32bit_Setup_A2.7_G10.8_b25071401.exe", "optional": false, "notes": "Palma kart sürücüsü ve imzalama yazılımını birlikte kurar. Dosya adındaki sürüm numarası TürkTrust tarafından güncellenebilir; indirme başarısız olursa https://www.turktrust.com.tr/windows.html adresinden güncel sürümü alın." }
+            ],
+            "win64": [
+              { "key": "palma", "name": "Palma Kurulum Paketi (64-bit)", "installerType": "exe", "url": "https://dl.turktrust.com.tr/PALMA_2.9_64bit_Setup_A2.7_G10.8_b25071401.exe", "optional": false, "notes": "Palma kart sürücüsü ve imzalama yazılımını birlikte kurar. Dosya adındaki sürüm numarası TürkTrust tarafından güncellenebilir; indirme başarısız olursa https://www.turktrust.com.tr/windows.html adresinden güncel sürümü alın." }
+            ],
+            "mac_intel": [
+              { "key": "palma_mac", "name": "TürkTrust macOS Sürücüleri", "installerType": "page", "url": "https://www.turktrust.com.tr/mac-os.html", "optional": false, "notes": "TürkTrust'ın macOS desteği kart okuyucu modeline göre değişiyor (Circle/ACR/ACS/Akia); otomatik seçim yapılamıyor, sayfadan okuyucunuza uygun paketi seçmeniz gerekiyor." }
+            ],
+            "mac_arm": [
+              { "key": "palma_mac", "name": "TürkTrust macOS Sürücüleri", "installerType": "page", "url": "https://www.turktrust.com.tr/mac-os.html", "optional": false, "notes": "TürkTrust'ın macOS desteği kart okuyucu modeline göre değişiyor (Circle/ACR/ACS/Akia); otomatik seçim yapılamıyor, sayfadan okuyucunuza uygun paketi seçmeniz gerekiyor." }
             ]
           }
         }
@@ -62,35 +69,73 @@
     {
       "id": "etugra",
       "name": "E-Tuğra EBG",
-      "description": "Özel e-imza sağlayıcısı (bazı kurumlarda Palma tabanlı kartlarla kullanılır)",
+      "logo": "/assets/logos/etugra.png",
+      "color": "#0057b8",
+      "description": "E-Tuğra EBG Bilişim Teknolojileri ve Hizmetleri",
       "cards": [
         {
-          "id": "palma",
-          "name": "Palma Akıllı Kart",
+          "id": "akis",
+          "name": "AKİS Kartlı E-Tuğra",
           "components": {
-            "windows": [
-              {
-                "key": "palma",
-                "name": "Palma Kart Sürücüsü",
-                "version": "latest",
-                "url": "https://www.e-tugra.com.tr/destek/surucu-indir",
-                "installerType": "exe",
-                "silentArgs": null,
-                "optional": false,
-                "notes": "E-Tuğra destek sayfasındaki güncel sürücü linki doğrulanmalı."
-              },
-              {
-                "key": "arksigner",
-                "name": "ArkSigner E-İmza Uygulaması",
-                "version": "latest",
-                "url": "https://www.arksigner.com/indir",
-                "installerType": "exe",
-                "silentArgs": "/S",
-                "optional": false,
-                "notes": null
-              }
+            "win32": [
+              { "key": "etugra_center", "name": "E-Tuğra Uygulaması + AKİS Sürücüsü", "installerType": "page", "url": "https://satis2.e-tugra.com.tr/destek/e-imza/yukleme-merkezi", "optional": false, "notes": "GİB (vergi dairesi) işlemleri için 32-bit kurulum zorunludur. İndirme merkezi sayfası açılacak; 'E-Tuğra Uygulaması' ve 'AKİS Yazılımı'nı indirip kurun." }
             ],
-            "macos": []
+            "win64": [
+              { "key": "etugra_center", "name": "E-Tuğra Uygulaması + AKİS Sürücüsü", "installerType": "page", "url": "https://satis2.e-tugra.com.tr/destek/e-imza/yukleme-merkezi", "optional": false, "notes": "İndirme merkezi sayfası açılacak; 'E-Tuğra Uygulaması' ve 'AKİS Yazılımı'nı indirip kurun." }
+            ],
+            "mac_intel": [
+              { "key": "etugra_mac", "name": "macOS E-İmza Kurulum Rehberi", "installerType": "page", "url": "https://helpdesk.e-tugra.com.tr/118864-MacOS-E-%C4%B0mza-Kurulumu", "optional": false, "notes": "Adım adım kurulum rehberi sayfası açılacak." }
+            ],
+            "mac_arm": [
+              { "key": "etugra_mac", "name": "macOS E-İmza Kurulum Rehberi", "installerType": "page", "url": "https://helpdesk.e-tugra.com.tr/118864-MacOS-E-%C4%B0mza-Kurulumu", "optional": false, "notes": "Adım adım kurulum rehberi sayfası açılacak." }
+            ]
+          }
+        },
+        {
+          "id": "safesign",
+          "name": "SafeSign Kartlı E-Tuğra",
+          "components": {
+            "win32": [
+              { "key": "etugra_center", "name": "E-Tuğra Uygulaması + SafeSign Sürücüsü", "installerType": "page", "url": "https://satis2.e-tugra.com.tr/destek/e-imza/yukleme-merkezi", "optional": false, "notes": "GİB (vergi dairesi) işlemleri için 32-bit kurulum zorunludur. İndirme merkezi sayfası açılacak; 'E-Tuğra Uygulaması' ve 'SafeSign Yazılımı'nı indirip kurun." }
+            ],
+            "win64": [
+              { "key": "etugra_center", "name": "E-Tuğra Uygulaması + SafeSign Sürücüsü", "installerType": "page", "url": "https://satis2.e-tugra.com.tr/destek/e-imza/yukleme-merkezi", "optional": false, "notes": "İndirme merkezi sayfası açılacak; 'E-Tuğra Uygulaması' ve 'SafeSign Yazılımı'nı indirip kurun." }
+            ],
+            "mac_intel": [
+              { "key": "etugra_mac", "name": "macOS E-İmza Kurulum Rehberi", "installerType": "page", "url": "https://helpdesk.e-tugra.com.tr/118864-MacOS-E-%C4%B0mza-Kurulumu", "optional": false, "notes": "Adım adım kurulum rehberi sayfası açılacak." }
+            ],
+            "mac_arm": [
+              { "key": "etugra_mac", "name": "macOS E-İmza Kurulum Rehberi", "installerType": "page", "url": "https://helpdesk.e-tugra.com.tr/118864-MacOS-E-%C4%B0mza-Kurulumu", "optional": false, "notes": "Adım adım kurulum rehberi sayfası açılacak." }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "eguven",
+      "name": "E-Güven",
+      "logo": "/assets/logos/eguven.png",
+      "color": "#00a19a",
+      "description": "E-Güven Elektronik Bilgi Güvenliği Hizmetleri",
+      "cards": [
+        {
+          "id": "akis",
+          "name": "AKİS Akıllı Kart (Akia)",
+          "components": {
+            "win32": [
+              { "key": "akia_driver", "name": "E-Güven Akia Sürücüsü (32-bit)", "installerType": "zip", "url": "https://media.e-guven.com/Images/Software/akia_windows-x32_6_5_4_exezip-53279.zip", "optional": false },
+              { "key": "arksigner", "name": "ArkSigner (MSI)", "installerType": "msi", "url": "https://downloadark.com/ArkSigner-Installer-MSI-v2.2.16.18.msi", "silentArgs": "/quiet /norestart", "optional": true, "notes": "E-Güven kendi imzalama arayüzünü sağlıyorsa gerekmeyebilir; sorun yaşarsanız kurun." }
+            ],
+            "win64": [
+              { "key": "akia_driver", "name": "E-Güven Akia Sürücüsü (64-bit)", "installerType": "zip", "url": "https://media.e-guven.com/Images/Software/akia_windows-x64_6_5_4_exezip-95771.zip", "optional": false },
+              { "key": "arksigner", "name": "ArkSigner (MSI)", "installerType": "msi", "url": "https://downloadark.com/ArkSigner-Installer-MSI-v2.2.16.18.msi", "silentArgs": "/quiet /norestart", "optional": true, "notes": "E-Güven kendi imzalama arayüzünü sağlıyorsa gerekmeyebilir; sorun yaşarsanız kurun." }
+            ],
+            "mac_intel": [
+              { "key": "akia_driver", "name": "E-Güven Akia Sürücüsü (Mac Intel)", "installerType": "zip", "url": "https://media.e-guven.com/Images/Software/akia_macos_intel_6_8_2zip-58214.zip", "optional": false }
+            ],
+            "mac_arm": [
+              { "key": "akia_driver", "name": "E-Güven Akia Sürücüsü (Mac Apple Silicon)", "installerType": "zip", "url": "https://media.e-guven.com/Images/Software/akia_macos_arm_6_8_2zip-59318.zip", "optional": false }
+            ]
           }
         }
       ]

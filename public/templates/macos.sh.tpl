@@ -12,26 +12,75 @@ GECICI=$(mktemp -d)
 baslik() { echo ""; echo "== $1 =="; }
 hata() { echo "HATA: $1"; HATA_SAYISI=$((HATA_SAYISI+1)); }
 
+kur_pkg() {
+    local pkg="$1" ad="$2"
+    sudo installer -pkg "$pkg" -target / \
+        && echo "$ad kurulumu tamamlandı." \
+        || hata "$ad kurulumu başarısız oldu."
+}
+
 kur_bilesen() {
     local ad="$1" url="$2" dosya_adi="$3" tip="$4"
     baslik "$ad"
-    local hedef="$GECICI/$dosya_adi"
 
+    if [ "$tip" == "page" ]; then
+        echo "Bu bileşen otomatik kurulamıyor, resmi sayfa tarayıcınızda açılıyor: $url"
+        open "$url" 2>/dev/null || echo "Lütfen bu adresi tarayıcınızda açın: $url"
+        read -r -p "Kurulumu tamamladıktan sonra devam etmek için Enter'a basın..." _
+        return
+    fi
+
+    local hedef="$GECICI/$dosya_adi"
     echo "İndiriliyor: $url"
     if ! curl -fsSL -o "$hedef" "$url"; then
         hata "$ad indirilemedi. Lütfen şu adresten manuel indirin: $url"
         return
     fi
 
-    echo "Kuruluyor: $dosya_adi"
     case "$tip" in
         pkg)
-            sudo installer -pkg "$hedef" -target / \
-                && echo "$ad kurulumu tamamlandı." \
-                || hata "$ad kurulumu başarısız oldu."
+            kur_pkg "$hedef" "$ad"
             ;;
         dmg)
-            hata "$ad için .dmg otomatik kurulumu desteklenmiyor, lütfen elle açıp kurun: $hedef"
+            local baglama_noktasi
+            baglama_noktasi=$(mktemp -d)
+            if ! hdiutil attach "$hedef" -mountpoint "$baglama_noktasi" -nobrowse -quiet; then
+                hata "$ad için .dmg bağlanamadı: $hedef"
+                return
+            fi
+            local pkg_dosyasi app_dosyasi
+            pkg_dosyasi=$(find "$baglama_noktasi" -maxdepth 2 -iname "*.pkg" | head -n1)
+            app_dosyasi=$(find "$baglama_noktasi" -maxdepth 2 -iname "*.app" | head -n1)
+            if [ -n "$pkg_dosyasi" ]; then
+                kur_pkg "$pkg_dosyasi" "$ad"
+            elif [ -n "$app_dosyasi" ]; then
+                cp -R "$app_dosyasi" /Applications/ \
+                    && echo "$ad /Applications içine kopyalandı." \
+                    || hata "$ad /Applications içine kopyalanamadı."
+            else
+                hata "$ad .dmg içinde kurulum dosyası bulunamadı, lütfen elle açıp kurun: $hedef"
+            fi
+            hdiutil detach "$baglama_noktasi" -quiet 2>/dev/null
+            ;;
+        zip)
+            local cikartma_klasoru="$GECICI/${dosya_adi%.zip}"
+            mkdir -p "$cikartma_klasoru"
+            if ! unzip -q "$hedef" -d "$cikartma_klasoru"; then
+                hata "$ad arşivi açılamadı: $hedef"
+                return
+            fi
+            local pkg_dosyasi app_dosyasi
+            pkg_dosyasi=$(find "$cikartma_klasoru" -iname "*.pkg" | head -n1)
+            app_dosyasi=$(find "$cikartma_klasoru" -iname "*.app" | head -n1)
+            if [ -n "$pkg_dosyasi" ]; then
+                kur_pkg "$pkg_dosyasi" "$ad"
+            elif [ -n "$app_dosyasi" ]; then
+                cp -R "$app_dosyasi" /Applications/ \
+                    && echo "$ad /Applications içine kopyalandı." \
+                    || hata "$ad /Applications içine kopyalanamadı."
+            else
+                hata "$ad arşivinde kurulum dosyası bulunamadı, lütfen elle inceleyin: $cikartma_klasoru"
+            fi
             ;;
         *)
             hata "$ad için bilinmeyen kurulum tipi: $tip"

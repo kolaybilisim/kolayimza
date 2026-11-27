@@ -33,16 +33,36 @@ if (-not $rol.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) 
 $gecici = Join-Path $env:TEMP "eimza-kurulum"
 New-Item -ItemType Directory -Force -Path $gecici | Out-Null
 
+function Calistir-Kurulum {
+    param([string]$Dosya, [string]$SessizParametre)
+    if ($SessizParametre) {
+        Start-Process -FilePath $Dosya -ArgumentList $SessizParametre -Wait
+    } else {
+        Start-Process -FilePath $Dosya -Wait
+    }
+}
+
 function Kur-Bilesen {
     param(
         [string]$Ad,
         [string]$Url,
         [string]$DosyaAdi,
+        [string]$Tip,
         [string]$SessizParametre,
         [bool]$Zorunlu
     )
 
     Write-Baslik $Ad
+
+    if ($Tip -eq "page") {
+        Write-Host "Bu bileşen otomatik kurulamıyor, resmi indirme sayfası tarayıcınızda açılıyor:"
+        Write-Host $Url
+        Start-Process $Url
+        Write-Host "Lütfen açılan sayfadan '$Ad' dosyasını indirip kurduktan sonra bu pencereye geri dönün." -ForegroundColor Yellow
+        Read-Host "Kurulumu tamamladıktan sonra devam etmek için Enter'a basın"
+        return
+    }
+
     $hedef = Join-Path $gecici $DosyaAdi
 
     try {
@@ -53,18 +73,27 @@ function Kur-Bilesen {
         if ($Zorunlu) { return }
     }
 
-    if (Test-Path $hedef) {
-        try {
-            Write-Host "Kuruluyor: $DosyaAdi"
-            if ($SessizParametre) {
-                Start-Process -FilePath $hedef -ArgumentList $SessizParametre -Wait
-            } else {
-                Start-Process -FilePath $hedef -Wait
+    if (-not (Test-Path $hedef)) { return }
+
+    try {
+        if ($Tip -eq "zip") {
+            $cikartmaKlasoru = Join-Path $gecici ([System.IO.Path]::GetFileNameWithoutExtension($DosyaAdi))
+            Write-Host "Arşiv açılıyor: $DosyaAdi"
+            Expand-Archive -Path $hedef -DestinationPath $cikartmaKlasoru -Force
+            $kurulumDosyasi = Get-ChildItem -Path $cikartmaKlasoru -Recurse -Include *.exe,*.msi | Select-Object -First 1
+            if (-not $kurulumDosyasi) {
+                Write-Hata "$Ad arşivinde çalıştırılabilir bir kurulum dosyası bulunamadı. Manuel inceleyin: $cikartmaKlasoru"
+                return
             }
-            Write-Host "$Ad kurulumu tamamlandı." -ForegroundColor Green
-        } catch {
-            Write-Hata "$Ad kurulumu başarısız oldu: $($_.Exception.Message)"
+            Write-Host "Kuruluyor: $($kurulumDosyasi.Name)"
+            Calistir-Kurulum -Dosya $kurulumDosyasi.FullName -SessizParametre $SessizParametre
+        } else {
+            Write-Host "Kuruluyor: $DosyaAdi"
+            Calistir-Kurulum -Dosya $hedef -SessizParametre $SessizParametre
         }
+        Write-Host "$Ad kurulumu tamamlandı." -ForegroundColor Green
+    } catch {
+        Write-Hata "$Ad kurulumu başarısız oldu: $($_.Exception.Message)"
     }
 }
 
