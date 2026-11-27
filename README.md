@@ -23,6 +23,15 @@ scripts/
 `.json`/`.tpl` uzantılarına doğrudan erişim engellendiği için güvenlidir;
 sadece `generate.php` ve `api/manifest.php` üzerinden okunur.
 
+## Sihirbaz akışı
+
+3 ayrı sayfa (kaydırma gerekmeden): (1) platform — Windows 32/64-bit veya
+macOS Intel/Apple Silicon, (2) sağlayıcı — kart/yazılım seçimi sağlayıcıya
+göre otomatik belirlenir (bir sağlayıcının birden fazla kart/çip seçeneği
+varsa — örn. eskiden E-Tuğra'da AKİS/SafeSign — ayrı sorulmak yerine ikisi de
+listeye eklenip `optional: true` ile işaretlenir, kullanıcı hangisine
+sahipse çalışır), (3) sonuç — indirilebilir dosya veya kopyala-yapıştır komut.
+
 ## Platformlar
 
 Gerçek dünyadaki ayrım Windows 7/8/10/11 sürümleri arasında değil, **32-bit/

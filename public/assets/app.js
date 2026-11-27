@@ -11,11 +11,10 @@
   var el = {
     status: document.getElementById("status"),
     wizard: document.getElementById("wizard"),
+    stepper: document.getElementById("stepper"),
     providerGrid: document.getElementById("provider-grid"),
-    cardStep: document.querySelector('[data-step="card"]'),
+    cardStep: document.getElementById("card-step"),
     cardGrid: document.getElementById("card-grid"),
-    platformStep: document.querySelector('[data-step="platform"]'),
-    resultStep: document.querySelector('[data-step="result"]'),
     preview: document.getElementById("components-preview"),
     winActions: document.getElementById("os-windows-actions"),
     macActions: document.getElementById("os-macos-actions"),
@@ -35,97 +34,43 @@
     return state.manifest.platforms.find(function (p) { return p.id === id; });
   }
 
-  // --- Step 1: sağlayıcı ---
-
-  function renderProviders() {
-    el.providerGrid.innerHTML = "";
-    state.manifest.providers.forEach(function (p) {
-      var card = document.createElement("button");
-      card.type = "button";
-      card.className = "provider-card";
-      card.style.setProperty("--accent", p.color || "#0b5fff");
-      card.innerHTML =
-        '<img src="' + p.logo + '" alt="' + p.name + '" loading="lazy">' +
-        '<span class="provider-card-name">' + p.name + "</span>" +
-        (p.description ? '<span class="provider-card-desc">' + p.description + "</span>" : "");
-      card.addEventListener("click", function () { selectProvider(p.id); });
-      if (p.id === state.providerId) card.classList.add("selected");
-      el.providerGrid.appendChild(card);
+  function goToPage(n) {
+    document.querySelectorAll(".page").forEach(function (p) {
+      p.classList.toggle("active", p.dataset.page === String(n));
     });
-  }
-
-  function selectProvider(id) {
-    state.providerId = id;
-    state.cardId = null;
-    state.platformId = null;
-    renderProviders();
-    renderCards();
-    renderPlatforms();
-    renderResult();
-  }
-
-  // --- Step 2: kart ---
-
-  function renderCards() {
-    var p = provider(state.providerId);
-    if (!p) { el.cardStep.hidden = true; return; }
-
-    if (p.cards.length <= 1) {
-      // Tek seçenek varsa adımı gizle, otomatik seç.
-      state.cardId = p.cards[0] ? p.cards[0].id : null;
-      el.cardStep.hidden = true;
-      return;
-    }
-
-    el.cardStep.hidden = false;
-    el.cardGrid.innerHTML = "";
-    p.cards.forEach(function (c) {
-      var btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "pill";
-      btn.textContent = c.name;
-      if (c.id === state.cardId) btn.classList.add("selected");
-      btn.addEventListener("click", function () {
-        state.cardId = c.id;
-        state.platformId = null;
-        renderCards();
-        renderPlatforms();
-        renderResult();
-      });
-      el.cardGrid.appendChild(btn);
+    document.querySelectorAll("#stepper li").forEach(function (li) {
+      var step = Number(li.dataset.step);
+      li.classList.toggle("active", step === n);
+      li.classList.toggle("done", step < n);
     });
-
-    if (!state.cardId) {
-      state.cardId = p.cards[0].id;
-      renderCards();
-    }
+    window.scrollTo(0, 0);
   }
 
-  // --- Step 3: platform ---
+  document.querySelectorAll(".back-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () { goToPage(Number(btn.dataset.back)); });
+  });
+
+  // --- Sayfa 1: platform ---
 
   function renderPlatforms() {
-    var p = provider(state.providerId);
-    var c = card(p, state.cardId);
-    if (!p || !c) { el.platformStep.hidden = true; return; }
-
-    el.platformStep.hidden = false;
     ["windows", "macos"].forEach(function (group) {
-      var container = el.platformStep.querySelector('[data-group="' + group + '"]');
+      var container = document.querySelector('[data-group="' + group + '"]');
       container.innerHTML = "";
       state.manifest.platforms
         .filter(function (pl) { return pl.group === group; })
         .forEach(function (pl) {
-          var supported = Array.isArray(c.components[pl.id]) && c.components[pl.id].length > 0;
           var btn = document.createElement("button");
           btn.type = "button";
-          btn.className = "pill" + (supported ? "" : " pill-disabled");
+          btn.className = "pill pill-lg";
           btn.textContent = pl.label;
-          btn.disabled = !supported;
           if (pl.id === state.platformId) btn.classList.add("selected");
           btn.addEventListener("click", function () {
             state.platformId = pl.id;
+            state.providerId = null;
+            state.cardId = null;
             renderPlatforms();
-            renderResult();
+            renderProviders();
+            goToPage(2);
           });
           container.appendChild(btn);
         });
@@ -136,7 +81,64 @@
     el.platformHelp.hidden = !el.platformHelp.hidden;
   });
 
-  // --- Step 4: sonuç ---
+  // --- Sayfa 2: sağlayıcı + kart ---
+
+  function renderProviders() {
+    el.providerGrid.innerHTML = "";
+    state.manifest.providers.forEach(function (p) {
+      var hasSupport = p.cards.some(function (c) {
+        return Array.isArray(c.components[state.platformId]) && c.components[state.platformId].length > 0;
+      });
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "provider-card" + (hasSupport ? "" : " provider-card-disabled");
+      btn.disabled = !hasSupport;
+      btn.style.setProperty("--accent", p.color || "#0b5fff");
+      btn.innerHTML =
+        '<img src="' + p.logo + '" alt="' + p.name + '" loading="lazy">' +
+        '<span class="provider-card-name">' + p.name + "</span>" +
+        (p.description ? '<span class="provider-card-desc">' + p.description + "</span>" : "");
+      if (p.id === state.providerId) btn.classList.add("selected");
+      btn.addEventListener("click", function () { selectProvider(p.id); });
+      el.providerGrid.appendChild(btn);
+    });
+  }
+
+  function selectProvider(id) {
+    state.providerId = id;
+    state.cardId = null;
+    renderProviders();
+
+    var p = provider(id);
+    var usable = p.cards.filter(function (c) {
+      return Array.isArray(c.components[state.platformId]) && c.components[state.platformId].length > 0;
+    });
+
+    if (usable.length <= 1) {
+      state.cardId = usable[0] ? usable[0].id : null;
+      el.cardStep.hidden = true;
+      renderResult();
+      goToPage(3);
+      return;
+    }
+
+    el.cardStep.hidden = false;
+    el.cardGrid.innerHTML = "";
+    usable.forEach(function (c) {
+      var pill = document.createElement("button");
+      pill.type = "button";
+      pill.className = "pill";
+      pill.textContent = c.name;
+      pill.addEventListener("click", function () {
+        state.cardId = c.id;
+        renderResult();
+        goToPage(3);
+      });
+      el.cardGrid.appendChild(pill);
+    });
+  }
+
+  // --- Sayfa 3: sonuç ---
 
   function buildUrl(format) {
     var params = new URLSearchParams({
@@ -151,10 +153,9 @@
   function renderResult() {
     var p = provider(state.providerId);
     var c = card(p, state.cardId);
-    if (!p || !c || !state.platformId) { el.resultStep.hidden = true; return; }
+    if (!p || !c) { return; }
 
     var components = c.components[state.platformId] || [];
-    el.resultStep.hidden = false;
 
     if (components.length === 0) {
       el.preview.innerHTML = '<p class="hint">Bu kombinasyon için henüz bilgi tanımlı değil.</p>';
@@ -163,10 +164,10 @@
       return;
     }
 
-    el.preview.innerHTML = '<p class="preview-title">Kurulacak bileşenler:</p><ul class="preview-list">' +
+    el.preview.innerHTML = '<p class="preview-title">Kurulacak / güncellenecek bileşenler:</p><ul class="preview-list">' +
       components.map(function (comp) {
         var tag = comp.optional ? '<span class="tag tag-optional">opsiyonel</span>' : "";
-        var manual = comp.installerType === "page" ? '<span class="tag tag-manual">manuel sayfa açılır</span>' : "";
+        var manual = comp.installerType === "page" ? '<span class="tag tag-manual">tarayıcıda açılır</span>' : "";
         var note = comp.notes ? '<p class="preview-note">' + comp.notes + "</p>" : "";
         return "<li><span class=\"preview-name\">" + comp.name + "</span> " + tag + manual + note + "</li>";
       }).join("") + "</ul>";
@@ -207,7 +208,7 @@
     })
     .then(function (data) {
       state.manifest = data;
-      renderProviders();
+      renderPlatforms();
       el.status.hidden = true;
       el.wizard.hidden = false;
     })

@@ -11,8 +11,7 @@
   <header class="hero">
       <h1>e-İmza Kurulum Yardımcısı</h1>
       <p>ÜTS, MBYS, Reçetem gibi Sağlık Bakanlığı sistemlerine e-imza ile giriş
-         yapamıyor musunuz? Sağlayıcınızı, kartınızı ve bilgisayarınızın türünü
-         seçin — gerekli sürücü ve imzalama yazılımını kuran bir betik hazırlayalım.</p>
+         yapamıyor musunuz? 3 adımda gerekli her şeyi kuran bir betik hazırlayalım.</p>
   </header>
 
   <main id="app">
@@ -20,37 +19,48 @@
 
     <div id="wizard" hidden>
 
-      <section class="step" data-step="provider">
-        <h2><span class="step-num">1</span> E-imza sağlayıcınız</h2>
-        <div id="provider-grid" class="card-grid"></div>
-      </section>
+      <ol class="stepper" id="stepper">
+        <li data-step="1" class="active">Bilgisayar</li>
+        <li data-step="2">Sağlayıcı</li>
+        <li data-step="3">Kurulum</li>
+      </ol>
 
-      <section class="step" data-step="card" hidden>
-        <h2><span class="step-num">2</span> Kartınız / yazılımınız</h2>
-        <div id="card-grid" class="pill-grid"></div>
-      </section>
-
-      <section class="step" data-step="platform" hidden>
-        <h2><span class="step-num">3</span> Bilgisayarınızın türü</h2>
+      <!-- SAYFA 1: Platform -->
+      <section class="page active" data-page="1">
+        <h2>Bilgisayarınızın türü nedir?</h2>
         <div class="platform-group">
           <p class="platform-group-label">Windows</p>
-          <div class="pill-grid" data-group="windows"></div>
+          <div class="pill-grid pill-grid-lg" data-group="windows"></div>
         </div>
         <div class="platform-group">
           <p class="platform-group-label">macOS</p>
-          <div class="pill-grid" data-group="macos"></div>
+          <div class="pill-grid pill-grid-lg" data-group="macos"></div>
         </div>
         <button class="link-btn" id="toggle-help" type="button">Hangisini seçeceğimi bilmiyorum</button>
         <div class="help-box" id="platform-help" hidden>
-          <p><strong>Windows:</strong> Başlat menüsü → Ayarlar → Sistem → Hakkında sayfasında
-             "Sistem türü" yazısına bakın: "64 bit işletim sistemi" veya "32 bit işletim sistemi" yazar.</p>
+          <p><strong>Windows:</strong> Başlat → Ayarlar → Sistem → Hakkında sayfasında
+             "Sistem türü" yazısına bakın: "64 bit işletim sistemi" veya "32 bit işletim sistemi" yazar.
+             Bilmiyorsanız 64-bit'i deneyin, çoğu güncel bilgisayar 64-bit'tir.</p>
           <p><strong>macOS:</strong> Elma menüsü → Bu Mac Hakkında'da işlemci olarak
              "Apple M1/M2/M3/M4..." yazıyorsa Apple Silicon, "Intel" yazıyorsa Intel'i seçin.</p>
         </div>
       </section>
 
-      <section class="step" data-step="result" hidden>
-        <h2><span class="step-num">4</span> Kurulum</h2>
+      <!-- SAYFA 2: Sağlayıcı -->
+      <section class="page" data-page="2">
+        <button class="back-btn" data-back="1" type="button">&larr; Geri</button>
+        <h2>E-imza sağlayıcınız hangisi?</h2>
+        <div id="provider-grid" class="card-grid"></div>
+        <div id="card-step" hidden>
+          <p class="platform-group-label">Kartınız / yazılımınız</p>
+          <div id="card-grid" class="pill-grid"></div>
+        </div>
+      </section>
+
+      <!-- SAYFA 3: Sonuç -->
+      <section class="page" data-page="3">
+        <button class="back-btn" data-back="2" type="button">&larr; Geri</button>
+        <h2>Kurulum</h2>
         <div id="components-preview"></div>
 
         <div class="actions" id="os-windows-actions" hidden>
@@ -64,7 +74,8 @@
           <button class="btn btn-ghost" id="copy-cmd-macos" type="button">Terminal komutunu kopyala</button>
         </div>
 
-        <p class="hint">Betik, bileşenleri her zaman üreticinin <strong>resmi</strong> adresinden indirir;
+        <p class="hint">Betik, listedeki her bileşeni kurmaya/güncellemeye çalışır ve
+           bunları her zaman üreticinin <strong>resmi</strong> adresinden indirir;
            hiçbir kurulum dosyası bizim sunucumuzda barındırılmaz.</p>
       </section>
 

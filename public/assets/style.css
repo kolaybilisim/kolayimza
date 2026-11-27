@@ -11,36 +11,39 @@
 
 * { box-sizing: border-box; }
 
-body {
+html, body {
   margin: 0;
   font-family: -apple-system, system-ui, "Segoe UI", sans-serif;
   color: var(--fg);
   background: var(--bg);
-  line-height: 1.55;
+  line-height: 1.5;
 }
 
 .shell {
-  max-width: 760px;
+  max-width: 640px;
   margin: 0 auto;
   padding: 0 1rem;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
 }
 
 .hero {
-  padding: 2.5rem 0 1.5rem;
+  padding: 1.75rem 0 1rem;
   text-align: center;
 }
 
 .hero h1 {
-  margin: 0 0 0.6rem;
-  font-size: 1.9rem;
+  margin: 0 0 0.5rem;
+  font-size: 1.6rem;
   letter-spacing: -0.02em;
 }
 
 .hero p {
   color: var(--muted);
-  max-width: 560px;
+  max-width: 520px;
   margin: 0 auto;
-  font-size: 1rem;
+  font-size: 0.95rem;
 }
 
 .status {
@@ -49,51 +52,87 @@ body {
   padding: 3rem 0;
 }
 
-.step {
+#app { flex: 1; }
+#wizard { display: flex; flex-direction: column; }
+
+/* --- Stepper --- */
+
+.stepper {
+  display: flex;
+  justify-content: center;
+  gap: 1.5rem;
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1.25rem;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.stepper li {
+  position: relative;
+  padding-left: 1.4rem;
+}
+
+.stepper li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 50%;
+  background: var(--border);
+}
+
+.stepper li.active { color: var(--primary); font-weight: 600; }
+.stepper li.active::before { background: var(--primary); }
+.stepper li.done::before { background: #9bb8ff; }
+
+/* --- Sayfalar --- */
+
+.page {
+  display: none;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 1.5rem;
-  margin-bottom: 1.25rem;
   box-shadow: 0 1px 2px rgba(16, 24, 40, 0.03);
 }
 
-.step h2 {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  font-size: 1.05rem;
+.page.active { display: block; }
+
+.page h2 {
+  font-size: 1.15rem;
   margin: 0 0 1.1rem;
+  text-align: center;
 }
 
-.step-num {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.6rem;
-  height: 1.6rem;
-  border-radius: 50%;
-  background: var(--primary);
-  color: #fff;
+.back-btn {
+  background: none;
+  border: none;
+  color: var(--muted);
   font-size: 0.85rem;
-  font-weight: 600;
-  flex-shrink: 0;
+  cursor: pointer;
+  padding: 0;
+  margin-bottom: 0.9rem;
 }
+.back-btn:hover { color: var(--primary); }
 
 /* --- Sağlayıcı kartları --- */
 
 .card-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 0.65rem;
 }
 
 .provider-card {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.6rem;
-  padding: 1.1rem 0.8rem;
+  gap: 0.5rem;
+  padding: 1rem 0.7rem;
   border: 1.5px solid var(--border);
   border-radius: var(--radius);
   background: #fff;
@@ -103,7 +142,7 @@ body {
   --accent: #0b5fff;
 }
 
-.provider-card:hover {
+.provider-card:hover:not(:disabled) {
   border-color: var(--accent);
   transform: translateY(-2px);
   box-shadow: 0 4px 10px rgba(16, 24, 40, 0.06);
@@ -115,28 +154,36 @@ body {
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, white);
 }
 
+.provider-card-disabled, .provider-card:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
 .provider-card img {
-  height: 40px;
+  height: 36px;
   max-width: 100%;
   object-fit: contain;
 }
 
 .provider-card-name {
   font-weight: 600;
-  font-size: 0.92rem;
+  font-size: 0.88rem;
 }
 
 .provider-card-desc {
-  font-size: 0.78rem;
+  font-size: 0.74rem;
   color: var(--muted);
 }
 
-/* --- Pill seçimleri (kart / platform) --- */
+#card-step { margin-top: 1.25rem; }
+
+/* --- Pill seçimleri --- */
 
 .pill-grid {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
+  justify-content: center;
 }
 
 .pill {
@@ -150,9 +197,13 @@ body {
   transition: border-color 0.15s, background 0.15s;
 }
 
-.pill:hover:not(:disabled) {
-  border-color: var(--primary);
+.pill-lg {
+  padding: 0.85rem 1.6rem;
+  font-size: 1rem;
+  font-weight: 500;
 }
+
+.pill:hover:not(:disabled) { border-color: var(--primary); }
 
 .pill.selected {
   border-color: var(--primary);
@@ -160,22 +211,22 @@ body {
   color: #fff;
 }
 
-.pill-disabled, .pill:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
+.pill:disabled { opacity: 0.4; cursor: not-allowed; }
 
-.platform-group { margin-bottom: 0.9rem; }
-.platform-group:last-of-type { margin-bottom: 0.6rem; }
+.platform-group { margin-bottom: 1rem; }
+.platform-group:last-of-type { margin-bottom: 0.7rem; }
 .platform-group-label {
   font-size: 0.8rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--muted);
-  margin: 0 0 0.45rem;
+  margin: 0 0 0.5rem;
+  text-align: center;
 }
 
 .link-btn {
+  display: block;
+  margin: 0.4rem auto 0;
   background: none;
   border: none;
   color: var(--primary);
@@ -186,7 +237,7 @@ body {
 }
 
 .help-box {
-  margin-top: 0.8rem;
+  margin-top: 0.9rem;
   padding: 0.8rem 1rem;
   background: #f0f5ff;
   border-radius: 10px;
@@ -199,7 +250,7 @@ body {
 
 .preview-title {
   font-weight: 600;
-  margin: 0 0 0.5rem;
+  margin: 0 0 0.6rem;
 }
 
 .preview-list {
@@ -260,6 +311,6 @@ body {
   text-align: center;
   color: var(--muted);
   font-size: 0.85rem;
-  padding: 1.5rem 0 2.5rem;
+  padding: 1.25rem 0 1.5rem;
 }
 .site-footer a { color: var(--primary); }
